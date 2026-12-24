@@ -13,11 +13,11 @@
 客户端版本来自 `frontend/pubspec.yaml`：
 
 ```yaml
-version: 1.0.1+4
+version: 1.0.3+6
 ```
 
-- `1.0.1` 是用户可见版本名。
-- `4` 是本地声明的构建号。
+- `1.0.3` 是用户可见版本名，设置页仅展示版本名，避免把本地构建号误当成商店构建号。
+- `6` 是本地声明的构建号。
 - GitHub Android 工作流构建时用 `github.run_number` 覆盖构建号。
 - iOS 工作流同样用 GitHub 运行编号作为构建号。
 
@@ -49,7 +49,7 @@ version: 1.0.1+4
 6. 构建 release AAB。
 7. 构建 release APK。
 8. 分别上传 AAB 和 APK 构建产物，保留 30 天。
-9. 把 AAB 上传到 Google Play `internal` 轨道。
+9. 推送到 `main` 默认把 AAB 上传到 Google Play `internal` 轨道，手工触发时可选择轨道。
 
 产物路径：
 
@@ -66,7 +66,7 @@ version: 1.0.1+4
 | `ANDROID_KEY_PASSWORD` | 签名条目密码 |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | Google Play 服务账号 JSON 原文 |
 
-工作流设置 `changesNotSentForReview: true`，并上传到内部测试轨道。进入正式版仍需要在 Google Play Console 中创建或推进正式发布、检查审核问题和覆盖国家/地区。
+手工选择 `production` 会重新打包并上传新构建，不是提升已验证的内部测试包。要复用已验收的包，在 Google Play Console 的正式版中从内容库选择对应版本代码。需要手动上线时，送审前先确认已开启受控发布，核对待审变更、版本代码和覆盖国家/地区。
 
 ## 安卓本地构建
 

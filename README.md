@@ -3,7 +3,7 @@
 TileZhan（商店名称 TileSlash）是一款面向日麻学习者的 Flutter 应用，通过闪卡、何切、防守训练、役种测验和手牌分析，把牌效率知识拆成可以每天完成的短训练。
 
 - 应用包名：`com.tilezhan.app`
-- 当前源码版本：`1.0.2+5`
+- 当前源码版本：`1.0.3+6`
 - 客户端：Flutter、Riverpod、GoRouter、Hive
 - 服务端：Python、FastAPI、Firebase / Firestore
 - 本地化：英语、法语、德语
