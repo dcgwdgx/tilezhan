@@ -92,7 +92,7 @@ class SettingsScreen extends ConsumerWidget {
               _InfoTile(
                 icon: Icons.info_outline_rounded,
                 title: l10n.settingsVersionLabel,
-                value: '1.0.2+5',
+                value: '1.0.3',
               ),
               _ActionTile(
                 icon: Icons.shield_outlined,
