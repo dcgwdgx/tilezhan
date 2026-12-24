@@ -82,6 +82,25 @@ if (process.env.SUBMIT_IOS === '1.0.3-293') {
   }
   const {data:reviewInfo}=await api(path+'?include=appStoreReviewDetail&fields[appStoreReviewDetails]=demoAccountRequired');
   console.log('Apple 既有审核信息',Boolean(reviewInfo.relationships.appStoreReviewDetail?.data));
+  // 只补本次送审缺失的社交媒体字段，不改已填答案或在售版本。
+  // 客户端只展示成绩排行、调用系统分享；没有供用户分发、推荐、评论内容的信息流。
+  const {data:infos}=await api(appPath+'/appInfos?fields[appInfos]=state,appStoreState');
+  console.log('Apple 应用资料状态',infos.map(i=>[i.attributes.state,i.attributes.appStoreState]));
+  const editable=infos.filter(i=>[i.attributes.state,i.attributes.appStoreState].includes('PREPARE_FOR_SUBMISSION'));
+  assert.equal(editable.length,1);
+  const ratingPath='appInfos/'+editable[0].id+'/ageRatingDeclaration?fields[ageRatingDeclarations]=socialMedia';
+  const {data:rating}=await api(ratingPath);
+  assert.equal(rating.type,'ageRatingDeclarations');
+  assert.ok(rating.attributes.socialMedia==null||rating.attributes.socialMedia===false);
+  if (rating.attributes.socialMedia==null) {
+    await api(rating.type+'/'+rating.id,'PATCH',{data:{
+      type:rating.type,id:rating.id,attributes:{socialMedia:false}
+    }});
+  }
+  const {data:confirmed}=await api(ratingPath);
+  assert.equal(confirmed.id,rating.id);
+  assert.equal(confirmed.attributes.socialMedia,false);
+  console.log('Apple 已核实草稿 socialMedia=false');
   if(!existing.length) {
     await api('reviewSubmissionItems','POST',{data:{
       type:'reviewSubmissionItems',relationships:{
