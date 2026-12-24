@@ -31,40 +31,33 @@ if (previous) {
   console.log('上版语言与是否提到付费限制', data.map(d=>[d.attributes.locale,/subscription|per day|daily limit|premium|pro version/i.test(d.attributes.description)]));
 }
 
-// 只允许为已验收的构建新建手动发布的审核项，绝不接管其他草稿。
+
+// 仅续接此次创建的 1.0.3 手动发布草稿，保留已存在的信息和审核项。
 if (process.env.SUBMIT_IOS === '1.0.3-293') {
-  assert.equal(record.attributes.primaryLocale,'en-US');
-  assert.equal(previous?.attributes.appVersionState,'READY_FOR_DISTRIBUTION');
-  assert.ok(versions.every(v=>['1.0.0','1.0.1','1.0.2'].includes(v.attributes.versionString)));
-  assert.ok(reviews.every(r=>r.attributes.state==='COMPLETE'));
-  assert.equal(builds.length,1,'未找到唯一的 1.0.3 (293) 构建');
-  const [build] = builds;
-  assert.equal(build.attributes.version,number);
+  const created=versions.find(v=>v.attributes.versionString===version);
+  const versionPath='appStoreVersions';
+  const path=versionPath+'/'+created.id;
+  const ref=(type,id)=>({data:{type,id}});
+  const [build]=builds;
+  assert.equal(builds.length,1);
   assert.equal(build.attributes.processingState,'VALID');
+  assert.equal(build.attributes.version,number);
   assert.equal(build.attributes.expired,false);
   assert.equal(build.attributes.usesNonExemptEncryption,false);
-  const ref=(type,id)=>({data:{type,id}});
-  const versionPath='appStoreVersions';
-  const {data:created}=await api(versionPath,'POST',{data:{
-    type:versionPath,attributes:{platform:'IOS',versionString:version,releaseType:'MANUAL'},
-    relationships:{app:ref('apps',app),build:ref('builds',build.id)}
-  }});
-  const path=versionPath+'/'+created.id;
   assert.equal(created.attributes.releaseType,'MANUAL');
-  console.log('Apple 创建版本',created.attributes.versionString,created.attributes.releaseType);
+  assert.equal(previous.attributes.appVersionState,'READY_FOR_DISTRIBUTION');
   const {data:locales}=await api(path+'/appStoreVersionLocalizations');
   assert.equal(locales.length,1);
   const [locale]=locales;
   assert.equal(locale.attributes.locale,'en-US');
-  const terms='Terms of Use: https://tz.slxing.com/terms.html';
-  assert.ok(locale.attributes.description?.includes(terms));
-  const attrs={whatsNew:updates.en,description:description+'\n\n'+terms};
-  await api(locale.type+'/'+locale.id,'PATCH',{data:{
-    type:locale.type,id:locale.id,attributes:attrs
-  }});
-  const {data:copy}=await api(locale.type+'/'+locale.id);
-  assert.ok(copy.attributes.whatsNew===attrs.whatsNew && copy.attributes.description===attrs.description);
-  console.log('Apple 已验证 en-US 版本说明与训练权益');
+  assert.ok(locale.attributes.whatsNew===updates.en && locale.attributes.description.startsWith(description));
+  const {data:sets}=await api('appStoreVersionLocalizations/'+locale.id+'/appScreenshotSets?include=appScreenshots');
+  console.log('Apple 截图数量',sets.map(s=>[s.attributes.screenshotDisplayType,s.relationships.appScreenshots.data.length]));
+  const active=reviews.filter(r=>r.attributes.state!=='COMPLETE');
+  assert.equal(active.length,1);
+  const [submission]=active;
+  const submissionPath='reviewSubmissions/'+submission.id;
+  const itemPath=submissionPath+'/items?include=appStoreVersion';
   async function verify() {
     const {data:v}=await api(path+'?include=build');
     assert.equal(v.attributes.versionString,version);
@@ -74,17 +67,29 @@ if (process.env.SUBMIT_IOS === '1.0.3-293') {
     console.log('Apple 版本回执',version,number,v.attributes.appVersionState,v.attributes.releaseType);
     return v.attributes.appVersionState;
   }
-  assert.equal(await verify(),'PREPARE_FOR_SUBMISSION');
-  const {data:submission}=await api('reviewSubmissions','POST',{data:{
-    type:'reviewSubmissions',attributes:{platform:'IOS'},relationships:{app:ref('apps',app)}
-  }});
-  await api('reviewSubmissionItems','POST',{data:{
-    type:'reviewSubmissionItems',relationships:{
-      reviewSubmission:ref('reviewSubmissions',submission.id),
-      appStoreVersion:ref(versionPath,created.id)
-    }
-  }});
-  const submissionPath='reviewSubmissions/'+submission.id;
+  const currentState=await verify();
+  if(['IN_REVIEW','WAITING_FOR_REVIEW','PENDING_DEVELOPER_RELEASE'].includes(currentState)) {
+    console.log('Apple 已送审，跳过重复提交');
+    process.exit(0);
+  }
+  assert.equal(submission.attributes.state,'READY_FOR_REVIEW');
+  assert.ok(['PREPARE_FOR_SUBMISSION','READY_FOR_REVIEW'].includes(currentState));
+  const {data:existing}=await api(itemPath);
+  assert.ok(!existing.length || (existing.length===1 && existing[0].relationships.appStoreVersion?.data?.id===created.id));
+  if(!created.attributes.copyright && previous.attributes.copyright){
+    await api(path,'PATCH',{data:{type:versionPath,id:created.id,attributes:{copyright:previous.attributes.copyright}}});
+    console.log('Apple 延续上版版权字段');
+  }
+  const {data:reviewInfo}=await api(path+'?include=appStoreReviewDetail&fields[appStoreReviewDetails]=demoAccountRequired');
+  console.log('Apple 既有审核信息',Boolean(reviewInfo.relationships.appStoreReviewDetail?.data));
+  if(!existing.length) {
+    await api('reviewSubmissionItems','POST',{data:{
+      type:'reviewSubmissionItems',relationships:{
+        reviewSubmission:ref('reviewSubmissions',submission.id),
+        appStoreVersion:ref(versionPath,created.id)
+      }
+    }});
+  }
   const {data:items}=await api(submissionPath+'/items?include=appStoreVersion');
   assert.equal(items.length,1);
   assert.equal(items[0].relationships.appStoreVersion.data.id,created.id);
