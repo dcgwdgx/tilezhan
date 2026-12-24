@@ -153,27 +153,19 @@ class TodayTrainingCard extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                label: progressLabel,
-                value: progressLabel,
-                child: ExcludeSemantics(
-                  child: TzProgressBar(value: plan.progress, height: 6),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              progressLabel,
-              style: const TextStyle(
-                color: AppColors.jadeWhiteDim,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        // 进度文字会随系统字号和语言变长，独占一行，进度条保留完整宽度。
+        Text(
+          progressLabel,
+          textAlign: TextAlign.end,
+          style: const TextStyle(
+            color: AppColors.jadeWhiteDim,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ExcludeSemantics(
+          child: TzProgressBar(value: plan.progress, height: 6),
         ),
         const SizedBox(height: 14),
         for (final task in plan.tasks) ...[

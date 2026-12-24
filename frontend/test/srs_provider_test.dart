@@ -29,7 +29,9 @@ void main() {
     await tester.pump();
     expect(sub.read().map((item) => item.itemId), ['late', 'z', 'a', 'b']);
     sub.close();
-    await tester.pump();
+    // Riverpod 通过零延时任务释放最后一个订阅。推进虚拟时钟并验证真实释放。
+    await tester.pump(Duration.zero);
+    expect(container.exists(dueItemsProvider), isFalse);
   });
 
   test('旧卡接续三次练习后只统计新样本，重启后仍保留排期和历史错误', () async {

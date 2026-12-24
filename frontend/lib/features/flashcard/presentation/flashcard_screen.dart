@@ -118,8 +118,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   String _requestedSuite = 'all';
 
   Future<void> _loadQuiz(String suite) async {
-    if (_loading || _gameOver || ref.read(flashcardQuizProvider).isAnswering)
+    if (_loading || _gameOver || ref.read(flashcardQuizProvider).isAnswering) {
       return;
+    }
     _cancelTimer();
     AudioService.stopVoice();
     setState(() {
@@ -411,7 +412,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     final quiz = ref.read(flashcardQuizProvider);
     if (!quiz.isAnswering ||
         quiz.isShowingMnemonic ||
-        _claimedAdvanceSequence == _answerSequence) return;
+        _claimedAdvanceSequence == _answerSequence) {
+      return;
+    }
     _autoAdvanceTimer?.cancel();
     _autoAdvanceTimer = null;
     AudioService.playFlip();

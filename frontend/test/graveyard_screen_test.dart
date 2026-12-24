@@ -164,8 +164,9 @@ void main() {
       await tester.pumpWidget(_appWithReviewRoutes([], [], rates: rates));
       await tester.pumpAndSettle();
       expect(find.textContaining('Weakest:'), findsNothing);
-      if (rates.isEmpty)
+      if (rates.isEmpty) {
         expect(find.textContaining('Practice with flashcards'), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });

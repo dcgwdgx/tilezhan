@@ -138,8 +138,9 @@ class _GraveyardScreenState extends ConsumerState<GraveyardScreen> {
   int? _remainingReviews(DailyTrainingPlan? plan) {
     if (plan == null) return null;
     for (final task in plan.tasks) {
-      if (task.kind == TrainingTaskKind.dueReview)
+      if (task.kind == TrainingTaskKind.dueReview) {
         return task.remainingAttempts;
+      }
     }
     return 0;
   }
