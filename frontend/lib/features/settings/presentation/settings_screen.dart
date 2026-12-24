@@ -6,10 +6,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/commerce/commerce_availability.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/locale_provider.dart';
+import '../../../core/utils/audio_service.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
-/// Settings exposes only working controls. Placeholder toggles and fake
-/// account actions are deliberately omitted from a commercial build.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -26,7 +25,7 @@ class SettingsScreen extends ConsumerWidget {
         backgroundColor: AppColors.jadeDeep,
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => context.pop(),
+          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
           icon: const Icon(Icons.arrow_back, color: AppColors.jadeWhiteDim),
         ),
         title: Text(
@@ -40,6 +39,37 @@ class SettingsScreen extends ConsumerWidget {
           _Section(
             title: l10n.settingsLanguageSection,
             children: [_languageTile(context, ref, l10n)],
+          ),
+          const SizedBox(height: 24),
+          _Section(
+            title: l10n.settingsAudio,
+            children: [
+              ValueListenableBuilder<Set<AudioSetting>>(
+                valueListenable: AudioService.settings,
+                builder: (context, settings, _) {
+                  final l10n = AppLocalizations.of(context)!;
+                  return Column(
+                    children: [
+                      for (final option in AudioSetting.values)
+                        SwitchListTile(
+                          key: ValueKey('audio-${option.name}'),
+                          title: Text(
+                            switch (option) {
+                              AudioSetting.effects => l10n.settingsEffects,
+                              AudioSetting.voice => l10n.settingsVoice,
+                              AudioSetting.haptics => l10n.settingsHaptics,
+                            },
+                            style: const TextStyle(color: AppColors.jadeWhite),
+                          ),
+                          value: settings.contains(option),
+                          onChanged: (value) =>
+                              _changeAudio(context, option, value),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
           if (availability.restoreEnabled) ...[
             const SizedBox(height: 24),
@@ -62,7 +92,7 @@ class SettingsScreen extends ConsumerWidget {
               _InfoTile(
                 icon: Icons.info_outline_rounded,
                 title: l10n.settingsVersionLabel,
-                value: '1.0.1+4',
+                value: '1.0.2+5',
               ),
               _ActionTile(
                 icon: Icons.shield_outlined,
@@ -79,6 +109,16 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _changeAudio(
+      BuildContext context, AudioSetting option, bool value) async {
+    final saved = await AudioService.changeSetting(option, value);
+    if (!context.mounted || saved) return;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.settingsAudioSaveError)));
   }
 
   Widget _languageTile(

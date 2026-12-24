@@ -26,6 +26,9 @@
 
 认证服务还会按需打开 `auth`。Hive 用于适合按键读取的简单状态，例如语言、设置、收藏和红心状态。
 
+- `prefs` 中的 `audio.effects`、`audio.voice`、`audio.haptics` 分别保存操作音效、中文读牌和触感开关。布尔值为 `false` 才关闭；首次使用或从无这些键的版本升级时默认开启。不改动语言偏好。
+- `yaku_favorites` 的 `ids` 保存役种 ID 列表，读取时去重并跳过非字符串值。收藏或开关写入失败时，本次会话仍生效，并提示用户未能持久保存。
+
 不要在没有迁移方案时重命名 Box 或 key。Box 名称改变会让已有用户看起来像“数据消失”。
 
 ## 结构化文件存储
@@ -49,6 +52,10 @@
 | `defense_progress_v1` | `defense_progress_v1.json` | 防守技能和错题进度 |
 | `hand_analysis_history_v1` | `hand_analysis_history_v1.json` | 最近分析与收藏 |
 | 简单值集合 | `prefs.json` | 当前主要保存 ELO，也可承载明确接入的简单整数或字符串 |
+
+SRS 保留原有的 `errors`、`reps` 和到期时间。新评分另存 `gradedAttempts`（作答次数）和 `gradedMistakes`（错误次数），按实际样本数汇总错误率。旧记录缺少分母或两项计数不合法时，不计入百分比；原有排队权重和复习时间不因此重置。
+
+手牌分析的历史与收藏按顺序写入，并比较读回内容。写入未确认时保留原列表，提示保存失败，不播放保存成功的声音。
 
 ## 数据版本
 

@@ -228,7 +228,7 @@ class _YakuQuizScreenState extends ConsumerState<YakuQuizScreen> {
       return;
     }
     if (_planTargetReached) {
-      AudioService.playComplete();
+      if (!_planContextChanged && !_isReview) AudioService.playComplete();
       _leaveScreen();
       return;
     }
@@ -419,7 +419,7 @@ class _YakuQuizScreenState extends ConsumerState<YakuQuizScreen> {
   String _answerLabel(AppLocalizations l10n, YakuQuizAnswer answer) {
     return switch (answer.kind) {
       YakuQuizAnswerKind.yakuId =>
-        getYakuById(answer.yakuId!)?.nameEn.split(' (').first ?? answer.yakuId!,
+        getYakuById(answer.yakuId!)?.shortName ?? answer.yakuId!,
       YakuQuizAnswerKind.han => l10n.yakuQuizHanOption(answer.han!),
       YakuQuizAnswerKind.boolean =>
         answer.booleanValue! ? l10n.yakuQuizTrue : l10n.yakuQuizFalse,
@@ -432,6 +432,7 @@ class _YakuQuizScreenState extends ConsumerState<YakuQuizScreen> {
     YakuQuizQuestion question,
   ) {
     final correct = state.lastAnswerWasCorrect ?? false;
+    final relatedId = question.relatedYakuId;
     final color = correct ? const Color(0xFF2CE574) : AppColors.vermillion;
     return Container(
       padding: const EdgeInsets.all(18),
@@ -469,6 +470,13 @@ class _YakuQuizScreenState extends ConsumerState<YakuQuizScreen> {
               height: 1.5,
             ),
           ),
+          if (relatedId != null && getYakuById(relatedId) != null)
+            TextButton.icon(
+              key: const ValueKey('quiz-yaku-reference'),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: Text(l10n.homeCollection),
+              onPressed: () => context.push('/yaku/$relatedId?source=quiz'),
+            ),
         ],
       ),
     );

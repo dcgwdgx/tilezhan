@@ -162,6 +162,7 @@ class YakuQuizNotifier extends StateNotifier<YakuQuizState> {
     final options = List<YakuQuizAnswer>.of(question.options)..shuffle(random);
     return YakuQuizQuestion(
       id: question.id,
+      referenceId: question.referenceId,
       kind: question.kind,
       promptKey: question.promptKey,
       explanationKey: question.explanationKey,

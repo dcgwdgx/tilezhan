@@ -7,9 +7,10 @@
 //   重新计算调度参数，并立即持久化到本地存储。
 //
 // 设计规范 §6.2 要求：条目按 errorWeight 优先排序，
-// 确保错误率最高的卡片优先出现在用户面前。
+// 优先展示排队权重高的到期项目；该权重不用于展示错误百分比。
 // 答错（quality < 3）的条目会被安排立即重新复习，
 // 答对的条目则按照标准 SM-2 间隔递增规则推进下一次复习时间。
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,6 +55,8 @@ final srsItemsProvider = Provider<Map<String, SrsItem>>((ref) {
   return {...ref.watch(srsNotifierProvider)};
 });
 
+final srsClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 /// 当前到期待复习的 SRS 条目列表。
 ///
 /// 筛选逻辑：
@@ -61,14 +64,31 @@ final srsItemsProvider = Provider<Map<String, SrsItem>>((ref) {
 /// - 仅保留 [SrsItem.nextReviewAt] <= 当前时间（已到期）的条目。
 /// - 按 [SrsItem.errorWeight] 降序排列（设计规范 §6.2）。
 ///
-/// 排序确保错误率最高的卡片排在最前面，用户优先攻克薄弱项。
-final dueItemsProvider = Provider<List<SrsItem>>((ref) {
+/// 只在有页面订阅时等待下一条到期，不需要每秒轮询。
+final dueItemsProvider = Provider.autoDispose<List<SrsItem>>((ref) {
   final items = ref.watch(srsItemsProvider);
-  final now = DateTime.now().millisecondsSinceEpoch;
-  // 筛选已到期的条目
-  return items.values.where((i) => i.nextReviewAt <= now).toList()
-    // 按错误权重降序排列（高错误率优先）
-    ..sort((a, b) => b.errorWeight.compareTo(a.errorWeight));
+  final now = ref.watch(srsClockProvider)().millisecondsSinceEpoch;
+  final due = <SrsItem>[];
+  int? next;
+  for (final item in items.values) {
+    if (item.nextReviewAt <= now) {
+      due.add(item);
+    } else if (next == null || item.nextReviewAt < next) {
+      next = item.nextReviewAt;
+    }
+  }
+  if (next != null) {
+    // 长间隔按天重新核对，避免平台计时器的最大时长限制。
+    final delay = (next - now).clamp(1, Duration.millisecondsPerDay).toInt();
+    final timer = Timer(Duration(milliseconds: delay), ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
+  return due..sort((a, b) {
+    final weight = b.errorWeight.compareTo(a.errorWeight);
+    if (weight != 0) return weight;
+    final deadline = a.nextReviewAt.compareTo(b.nextReviewAt);
+    return deadline != 0 ? deadline : a.itemId.compareTo(b.itemId);
+  });
 });
 
 /// SRS 复习操作的 [NotifierProvider]。
@@ -390,6 +410,10 @@ class _RecordSrsReview implements _SrsMutation {
       interval: newInterval,
       nextReviewAt: nextReviewAt,
       errors: (existing?.errors ?? 0) + (quality < 3 ? 1 : 0),
+      gradedAttempts: type == 'flashcard' ? (existing?.gradedAttempts ?? 0) + 1 : 0,
+      gradedMistakes: type == 'flashcard'
+          ? (existing?.gradedMistakes ?? 0) + (quality < 3 ? 1 : 0)
+          : 0,
       createdAt: existing?.createdAt ?? occurredAt,
       lastReviewedAt: occurredAt,
       content: content ?? existing?.content,

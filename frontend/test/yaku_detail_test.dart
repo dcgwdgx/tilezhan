@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tilezhan/features/hand_analyzer/domain/hand_analyzer.dart';
+import 'package:tilezhan/features/yaku_detail/presentation/yaku_labels.dart';
+import 'package:tilezhan/shared/engine/shanten_calculator.dart';
 import 'package:tilezhan/l10n/generated/app_localizations.dart';
 import 'package:tilezhan/features/yaku_detail/domain/yaku_data.dart';
 import 'package:tilezhan/features/yaku_detail/presentation/yaku_detail_screen.dart';
@@ -17,9 +20,57 @@ void main() {
         if (y.openHan != null) {
           expect(y.openHan, greaterThan(0));
         }
-        expect(y.conditions, isNotEmpty);
-        expect(y.examples, isNotEmpty);
-        expect(y.tip, isNotEmpty);
+        expect(y.exampleTiles, isNotEmpty);
+      }
+    });
+
+    test('39 种役均有三语规则和提示，34 组听牌与引擎给出的进张一致', () {
+      var canAnalyze = 0;
+      for (final yaku in allYaku) {
+        for (final locale in AppLocalizations.supportedLocales) {
+          final l10n = lookupAppLocalizations(locale);
+          final copy = yaku.guidance(l10n);
+          expect(copy.rule, isNot(l10n.commonNotFound), reason: yaku.id);
+          expect(copy.tip, isNotEmpty, reason: yaku.id);
+        }
+        final tiles = yaku.exampleTiles;
+        final win = yaku.winningTile;
+        final fullHand = [...tiles, if (win != null) win];
+        for (final id in fullHand.toSet()) {
+          expect(id, matches(RegExp(r'^(?:[mps][1-9]|z[1-7])$')),
+              reason: yaku.id);
+          expect(fullHand.where((t) => t == id).length, lessThanOrEqualTo(4),
+              reason: yaku.id);
+        }
+        if (win == null) continue;
+        canAnalyze++;
+        expect(tiles, hasLength(13), reason: yaku.id);
+        final analysis = HandAnalyzer.analyze(tiles) as DrawHandAnalysis;
+        expect(analysis.minimumShanten, 0, reason: yaku.id);
+        expect(analysis.effectiveTileIds, contains(win), reason: yaku.id);
+        expect(ShantenCalculator.fromIds(fullHand).calculate(), -1,
+            reason: yaku.id);
+      }
+      expect(canAnalyze, 34);
+    });
+
+    test('特殊役牌数与互斥组合不混用', () {
+      expect(getYakuById('rinshan_kaihou')!.exampleTiles, hasLength(15));
+      expect(getYakuById('san_kantsu')!.exampleTiles, hasLength(17));
+      expect(getYakuById('suu_kantsu')!.exampleTiles, hasLength(18));
+      expect(getYakuById('tenhou')!.exampleTiles, hasLength(14));
+      expect(getYakuById('nagashi_mangan')!.winningTile, isNull);
+      expect(getYakuById('shousangen')!.combos.single.totalHan, 4);
+      for (final (a, b) in [
+        ('shousangen', 'daisangen'),
+        ('chanta', 'junchan'),
+        ('honitsu', 'chinitsu'),
+        ('junchan', 'honitsu'),
+        ('honroutou', 'chanta'),
+        ('ryanpeikou', 'chitoitsu'),
+      ]) {
+        expect(getYakuById(a)!.partners.expand((p) => p), isNot(contains(b)));
+        expect(getYakuById(b)!.partners.expand((p) => p), isNot(contains(a)));
       }
     });
 
@@ -120,6 +171,9 @@ void main() {
       expect(find.text('立直'), findsOneWidget);
       expect(find.text('Conditions'), findsOneWidget);
       expect(find.text('Pro Tip'), findsOneWidget);
+      expect(find.text('Winning tile'), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('yaku-example-analyze')), findsOneWidget);
     });
 
     testWidgets('every yaku renders without crash', (tester) async {
@@ -135,7 +189,10 @@ void main() {
           home: YakuDetailScreen(yakuId: y.id),
         )));
         await tester.pump();
-        expect(find.text(y.nameEn), findsWidgets, reason: '${y.id}');
+        expect(find.text(y.nameEn), findsWidgets, reason: y.id);
+        expect(find.byKey(const ValueKey('yaku-example-analyze')),
+            y.winningTile == null ? findsNothing : findsOneWidget,
+            reason: y.id);
       }
     });
 

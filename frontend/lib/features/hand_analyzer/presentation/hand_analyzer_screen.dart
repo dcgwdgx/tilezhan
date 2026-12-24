@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/audio_service.dart';
 import '../../../core/providers/storage_provider.dart';
 import '../../../core/providers/tile_data_provider.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -81,8 +82,8 @@ class _HandAnalyzerScreenState extends ConsumerState<HandAnalyzerScreen> {
     try {
       final store = await _historyStore;
       final history = store.read();
-      if (!mounted) return;
-      setState(() => _history = history);
+      _history = history;
+      if (mounted) setState(() {});
     } on Object {
       // Analysis remains fully usable when device-local history is unavailable.
     }
@@ -102,6 +103,7 @@ class _HandAnalyzerScreenState extends ConsumerState<HandAnalyzerScreen> {
     final update = _selection.add(tileId);
     if (update.added) {
       _publishSelection(update.selection);
+      AudioService.playTap();
       return;
     }
 
@@ -120,12 +122,15 @@ class _HandAnalyzerScreenState extends ConsumerState<HandAnalyzerScreen> {
   }
 
   void _removeTile(int index) {
+    if (index < 0 || index >= _selection.count) return;
     _publishSelection(_selection.removeAt(index));
+    AudioService.playTap();
   }
 
   void _clear() {
     if (_selection.count == 0) return;
     _publishSelection(_selection.clear());
+    AudioService.playSlash();
   }
 
   void _analyze() {
@@ -162,27 +167,45 @@ class _HandAnalyzerScreenState extends ConsumerState<HandAnalyzerScreen> {
     if (analysis == null) return;
     // Merge with disk state before applying the first mutation. This prevents a
     // fast tap during storage initialization from overwriting older records.
-    await _historyLoad;
-    if (!mounted) return;
-    final next = _history.recordAnalysis(
-      tileIds: analysis.handTiles,
-      createdAt: DateTime.now().millisecondsSinceEpoch,
+    await _changeHistory(
+      (history) => history.recordAnalysis(
+        tileIds: analysis.handTiles,
+        createdAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+      notifySaved: true,
     );
-    setState(() => _history = next);
-    await _persistHistory(next);
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l10n.handAnalyzerSaved)));
   }
 
-  Future<void> _persistHistory(HandAnalysisHistory snapshot) {
-    _historyWrite = _historyWrite.catchError((_) {}).then((_) async {
-      final store = await _historyStore;
-      await store.write(snapshot);
+  // 按操作顺序基于上次写入成功的记录计算，失败时不覆盖旧数据。
+  Future<void> _changeHistory(
+    HandAnalysisHistory Function(HandAnalysisHistory) change, {
+    bool notifySaved = false,
+  }) {
+    return _historyWrite = _historyWrite.then((_) async {
+      await _historyLoad;
+      try {
+        final store = await _historyStore;
+        final next = change(_history);
+        await store.write(next);
+        _history = next;
+      } on Object {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(l10n.handAnalyzerHistorySaveError)));
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() {});
+      if (!notifySaved) return;
+      AudioService.playSaved();
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.handAnalyzerSaved)));
     });
-    return _historyWrite;
   }
 
   void _openHistory(HandAnalysisRecord record) {
@@ -214,9 +237,7 @@ class _HandAnalyzerScreenState extends ConsumerState<HandAnalyzerScreen> {
   }
 
   void _deleteHistory(HandAnalysisRecord record) {
-    final next = _history.remove(record.id);
-    setState(() => _history = next);
-    unawaited(_persistHistory(next));
+    unawaited(_changeHistory((history) => history.remove(record.id)));
   }
 
   @override

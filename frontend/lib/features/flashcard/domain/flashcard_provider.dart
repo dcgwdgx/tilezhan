@@ -84,9 +84,10 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   /// 全量牌数据缓存。
   ///
   /// 在 [initQuiz] 中通过 `_repo.loadAllTiles()` 一次性加载，
-  /// 后续的[过滤]、[getDistractors] 等操作均以此缓存为基础，
+  /// 后续的花色过滤和干扰项选择均以此缓存为基础，
   /// 避免重复 I/O 或网络请求。
   List<TileModel> _allTiles = [];
+  int _loadSequence = 0;
 
   // ---------------------------------------------------------------------------
   // 构造函数
@@ -143,7 +144,7 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   ///
   /// 参数：
   /// - [suite]：花色过滤条件，默认 `'all'`（全部花色）。
-  ///   可选值：`'all'` | `'honor'`（风牌 + 箭牌）| `'wan'` | `'tong'` | `'tiao'`。
+  ///   可选值：`'all'` | `'honor'`（风牌 + 箭牌）| `'man'` | `'pin'` | `'sou'`。
   /// - [count]：本局题目数量，默认 10。当过滤后可用牌数不足时自动
   ///   取较小值。
   Future<void> initQuiz({
@@ -151,8 +152,11 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
     int count = 10,
     String? reviewCardId,
   }) async {
-    // 1. 加载全量牌数据到内存缓存
-    _allTiles = await _repo.loadAllTiles();
+    // 加载期间可能已退出或再次切换花色，只有最新一次请求能够替换题组。
+    final request = ++_loadSequence;
+    final tiles = await _repo.loadAllTiles();
+    if (!mounted || request != _loadSequence) return;
+    _allTiles = tiles;
 
     // 2. 按花色过滤
     final filtered = suite == 'all'
@@ -196,20 +200,6 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
     );
   }
 
-  /// 为给定正确牌获取干扰项列表（不含正确牌本身）。
-  ///
-  /// 此方法是 [_buildOptions] 的公开精简版，供 UI 层在需要动态
-  /// 获取干扰项（如助记对比展示）时调用。
-  ///
-  /// 参数：
-  /// - [correct]：正确答案牌。
-  ///
-  /// 返回：
-  /// - 长度固定为 3 的 [TileModel] 列表，均为干扰牌。
-  List<TileModel> getDistractors(TileModel correct) {
-    return _repo.getDistractors(correct, _allTiles, 3);
-  }
-
   /// 提交当前题目的答案。
   ///
   /// 行为：
@@ -224,7 +214,7 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   /// - [isCorrect]：用户选择的选项是否为正确答案。
   void submitAnswer(bool isCorrect) {
     // 已作答状态下不允许重复提交
-    if (state.isAnswering) return;
+    if (state.isAnswering || state.currentTile == null) return;
 
     state = state.copyWith(
       isAnswering: true,
@@ -240,9 +230,9 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   /// 与旧的布尔接口相比，这会保留“把哪张牌认成了哪张牌”，为混淆牌专项
   /// 训练和可信分析数据提供依据。
   bool submitSelection(String selectedTileId) {
-    if (state.isAnswering) return false;
     final correctId = state.currentTile?.id;
-    final isCorrect = correctId != null && selectedTileId == correctId;
+    if (state.isAnswering || correctId == null) return false;
+    final isCorrect = selectedTileId == correctId;
     state = state.copyWith(
       isAnswering: true,
       correctCount: isCorrect ? state.correctCount + 1 : state.correctCount,
@@ -269,7 +259,7 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   /// UI 层据此展示当前牌的 slogan / 描述等助记内容。
   void showMnemonic() {
     if (!state.isAnswering) return;
-    state = state.copyWith(isShowingMnemonic: true);
+    _setMnemonic(true);
   }
 
   /// 隐藏当前题目的助记信息。
@@ -277,7 +267,16 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   /// 无前置条件，可在任意时刻调用。效果：将 [isShowingMnemonic] 设为
   /// `false`，UI 层恢复为普通作答后视图。
   void hideMnemonic() {
-    state = state.copyWith(isShowingMnemonic: false);
+    _setMnemonic(false);
+  }
+
+  // copyWith 未传答题标记会清空高亮，翻卡不应丢掉这一题的判题结果。
+  void _setMnemonic(bool visible) {
+    state = state.copyWith(
+      isShowingMnemonic: visible,
+      lastCorrectId: state.lastCorrectId,
+      lastWrongId: state.lastWrongId,
+    );
   }
 
   /// 推进到下一题。
@@ -290,6 +289,8 @@ class FlashcardQuizNotifier extends StateNotifier<FlashcardQuizState> {
   ///   [currentIndex]，不构建新选项。此时 UI 层检测到
   ///   `currentIndex >= totalCount` 后应展示结算界面。
   void nextCard() {
+    // 延迟反馈与用户点击都可能触发翻页，当前题未答或已结束时不再前进。
+    if (!state.isAnswering || state.isFinished) return;
     final nextIdx = state.currentIndex + 1;
     if (nextIdx >= state.totalCount) {
       // 本局结束，仅推进索引，UI 层据此展示结算

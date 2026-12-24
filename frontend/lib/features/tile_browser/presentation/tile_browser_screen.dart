@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/audio_service.dart';
+import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/models/tile_model.dart';
 import '../../../shared/widgets/tz_tile.dart';
 import '../../../core/providers/tile_data_provider.dart';
@@ -23,6 +24,7 @@ class TileBrowserScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // 监听牌数据提供者，异步获取全部 34 张牌的模型数据
+    final l10n = AppLocalizations.of(context)!;
     final tilesAsync = ref.watch(tileDataProvider);
 
     return Scaffold(
@@ -35,9 +37,10 @@ class TileBrowserScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back, color: AppColors.jadeWhiteDim),
           onPressed: () => context.pop(),
         ),
-        title: const Text('Tile Browser', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(l10n.tileBrowserTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
-          Text('🀄 34 Tiles', style: TextStyle(
+          if (tilesAsync.asData != null)
+            Text('🀄 ${tilesAsync.asData!.value.length}', style: const TextStyle(
             fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.neonGold,
           )),
           const SizedBox(width: 16),
@@ -46,10 +49,10 @@ class TileBrowserScreen extends ConsumerWidget {
       // 主体内容区：根据异步加载状态三态切换
       //   loading → 居中转圈指示器
       //   error   → 居中显示错误信息文本
-      //   data    → 委托 _buildGrid 渲染 4 列牌面网格
+      // 按可用宽度调整列数，并为大字号保留标签空间。
       body: tilesAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (_, __) => Center(child: Text(l10n.tileBrowserError)),
         data: (tiles) => _buildGrid(context, tiles),
       ),
     );
@@ -57,7 +60,7 @@ class TileBrowserScreen extends ConsumerWidget {
 
   /// 构建 34 张牌的网格滚动视图。
   ///
-  /// 使用 [GridView.builder] 以固定 4 列网格排列所有牌面。每张牌的卡片包含：
+  /// 按可用宽度调整列数，并为大字号保留标签空间。
   /// - [TzTile] 小尺寸牌面组件（含图案和点数）
   /// - 助记名称文本（单行溢出省略）
   ///
@@ -75,10 +78,10 @@ class TileBrowserScreen extends ConsumerWidget {
 
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      // 固定 4 列网格布局：横纵间距各 8px，宽高比 0.72 适配竖长牌型
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4, crossAxisSpacing: 8, mainAxisSpacing: 8,
-        childAspectRatio: 0.72,
+      // 按可用宽度调整列数，并为大字号保留标签空间。
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 100, crossAxisSpacing: 8, mainAxisSpacing: 8,
+        mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(10) * 1.5,
       ),
       // 牌总数由数据源决定（预期 34 张）
       itemCount: tiles.length,
@@ -135,10 +138,11 @@ class TileBrowserScreen extends ConsumerWidget {
   /// 底部提供居中金色关闭按钮。
   void _showMnemonic(BuildContext context, TileModel tile) {
     // 拼接助记图片资源路径，命名规则：assets/mnemonic_png/{牌ID}.png
+    final l10n = AppLocalizations.of(context)!;
     final pngPath = 'assets/mnemonic_png/${tile.id}.png';
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.jadeDeep,
         // 大圆角对话框外形（20px 圆角半径）
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -179,17 +183,20 @@ class TileBrowserScreen extends ConsumerWidget {
             ),
           ),
         ),
-        // 底部操作区：居中金色"Close"关闭按钮
+        // 读牌关闭时不提供无法使用的重播入口。
         actions: [
-          Center(
-            child: TextButton(
-              // 点击关闭对话框，返回牌面浏览网格
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close', style: TextStyle(color: AppColors.neonGold)),
+          if (AudioService.voiceEnabled)
+            TextButton.icon(
+              icon: const Icon(Icons.volume_up_rounded),
+              label: Text(l10n.tileReplay),
+              onPressed: () => AudioService.playVoice(tile.id),
             ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.tileBrowserClose, style: const TextStyle(color: AppColors.neonGold)),
           ),
         ],
       ),
-    );
+    ).whenComplete(AudioService.stopVoice);
   }
 }

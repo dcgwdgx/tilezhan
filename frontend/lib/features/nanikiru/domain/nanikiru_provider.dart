@@ -131,7 +131,9 @@ class NanikiruNotifier extends StateNotifier<NaniKiruState> {
     if (preferredSkillId != null) {
       _sessionFocusTag = NanikiruSkillIds.teachingTagFor(preferredSkillId);
     }
-    _allTiles = await _repo.loadAllTiles();
+    final tiles = await _repo.loadAllTiles();
+    if (!mounted) return;
+    _allTiles = tiles;
 
     // Select from the offline rule-verified bank first. Dynamic generation is a
     // resilience fallback only, keeping normal gameplay instant and auditable.
@@ -141,6 +143,7 @@ class NanikiruNotifier extends StateNotifier<NaniKiruState> {
     Puzzle? puzzle;
     if (reviewItemId != null && reviewItemId.isNotEmpty) {
       puzzle = await _loadReviewPuzzle(reviewItemId);
+      if (!mounted) return;
       if (puzzle == null) {
         throw ArgumentError.value(reviewItemId, 'reviewItemId');
       }
@@ -150,8 +153,10 @@ class NanikiruNotifier extends StateNotifier<NaniKiruState> {
       final focusedTags = _sessionFocusTag == null
           ? mastery.weakestTeachingTags()
           : <NanikiruTeachingTag>{_sessionFocusTag!};
+      final catalog = await loadStaticPuzzles();
+      if (!mounted) return;
       puzzle = _adaptiveSelector.select(
-        puzzles: await loadStaticPuzzles(),
+        puzzles: catalog,
         targetDifficulty: target,
         excludedPuzzleIds: _recentPuzzleIds.toSet(),
         preferredTags: focusedTags,
@@ -328,6 +333,7 @@ class NanikiruNotifier extends StateNotifier<NaniKiruState> {
       SrsItem? item = inMemory;
       if (item == null) {
         final storage = await _ref.read(storageServiceProvider.future);
+        if (!mounted) return null;
         final raw = storage.getJson(StorageService.kSrsItems)[itemId];
         if (raw is Map) {
           item = SrsItem.fromJson(Map<String, dynamic>.from(raw));

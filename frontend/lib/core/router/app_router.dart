@@ -25,8 +25,8 @@
 /// | `/nanikiru`       | NanikiruScreen    | 何切练习                 |
 /// | `/defense-training` | DefenseTrainingPage | 实战防守训练          |
 /// | `/tiles`          | TileBrowserScreen | 牌览 / 牌谱浏览          |
-/// | `/collection`     | CollectionScreen  | 我的收藏                 |
-/// | `/graveyard`      | GraveyardScreen   | 牌河 / 弃牌记录          |
+/// | `/collection`     | CollectionScreen  | 役种图鉴与收藏           |
+/// | `/graveyard`      | GraveyardScreen   | 错题复习及花色统计          |
 /// | `/premium`        | PremiumScreen     | 高级版 / 会员            |
 /// | `/hand-analyzer`  | HandAnalyzerScreen| 手动手牌牌效分析          |
 /// | `/scanner`        | ScannerScreen     | 役种参考（兼容旧路由）   |
@@ -51,7 +51,7 @@
 ///
 /// // 在任意页面内部跳转
 /// context.go('/flashcard?suite=yakuman');
-/// context.push('/yaku/13_orphans');
+/// context.push('/yaku/kokushi_musou');
 /// ```
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +71,7 @@ import '../../features/hand_analyzer/presentation/hand_analyzer_screen.dart';
 import '../../features/scanner/presentation/scanner_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/yaku_detail/domain/yaku_data.dart';
 import '../../features/yaku_detail/presentation/yaku_detail_screen.dart';
 import '../../features/yaku_quiz/presentation/yaku_quiz_screen.dart';
 import '../../features/leaderboard/presentation/leaderboard_screen.dart';
@@ -125,7 +126,7 @@ CustomTransitionPage _page(Widget child, GoRouterState state) {
 ///
 /// - `/flashcard?suite=<牌组名>` — 通过查询参数 [suite] 指定闪卡牌组，
 ///   默认值为 `'all'`
-/// - `/yaku/:id` — 通过路径参数 [id] 指定役种标识符，如 `/yaku/13_orphans`
+/// - `/yaku/:id` — 通过路径参数 [id] 指定役种标识符，如 `/yaku/kokushi_musou`
 ///
 /// ## 使用方式
 ///
@@ -226,15 +227,16 @@ final appRouter = GoRouter(
     GoRoute(
         path: '/tiles',
         pageBuilder: (_, state) => _page(const TileBrowserScreen(), state)),
-    // 收藏页 —— 用户收藏的牌型 / 役种 / 牌谱
+    // 役种图鉴与收藏，和旧 scanner 路由共用同一份资料。
     GoRoute(
         path: '/collection',
         pageBuilder: (_, state) => _page(const CollectionScreen(), state)),
-    // 牌河页 —— 弃牌记录与统计，回顾历史弃牌数据
+    // 错题复习 —— 支持独立练习及每日计划的剩余题数限制。
     GoRoute(
         path: '/graveyard',
         pageBuilder: (_, state) => _page(
               GraveyardScreen(
+                fromPlan: state.uri.queryParameters['source'] == 'today-plan',
                 planTarget: _positiveInt(
                   state.uri.queryParameters['target'],
                 ),
@@ -248,7 +250,15 @@ final appRouter = GoRouter(
     // 手牌分析器 —— 手动输入 13/14 张门清手牌，查看精确向听与牌效分析
     GoRoute(
         path: '/hand-analyzer',
-        pageBuilder: (_, state) => _page(const HandAnalyzerScreen(), state)),
+        pageBuilder: (_, state) {
+          final id = state.uri.queryParameters['example'];
+          final yaku = id == null ? null : getYakuById(id);
+          // 只允许导入图鉴提供的听牌，外部传入的未知 ID 和特殊牌例打开空分析器。
+          final tiles = yaku != null && yaku.winningTile != null
+              ? yaku.exampleTiles
+              : const <String>[];
+          return _page(HandAnalyzerScreen(initialTileIds: tiles), state);
+        }),
     // 役种参考页 —— 保留旧 scanner 路由以兼容已有深链。
     GoRoute(
         path: '/scanner',
@@ -285,7 +295,11 @@ final appRouter = GoRouter(
     GoRoute(
         path: '/yaku/:id',
         pageBuilder: (_, state) => _page(
-            YakuDetailScreen(yakuId: state.pathParameters['id']!), state)),
+            YakuDetailScreen(
+              yakuId: state.pathParameters['id']!,
+              fromQuiz: state.uri.queryParameters['source'] == 'quiz',
+            ),
+            state)),
     // 排行榜页 —— 全服或好友间的分数 / 段位排行
     GoRoute(
         path: '/leaderboard',

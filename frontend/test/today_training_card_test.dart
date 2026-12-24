@@ -128,6 +128,48 @@ Future<void> _openNextTask(
 }
 
 void main() {
+  testWidgets('点击非首项任务只打开所选任务的剩余题数，已完成行不可重复进入', (tester) async {
+    final plan = DailyTrainingPlan(localDate: DateTime(2026, 8, 24), tasks: [
+      TrainingPlanTask(
+        id: 'first', kind: TrainingTaskKind.starterLesson,
+        module: TrainingModule.flashcard, targetAttempts: 3,
+      ),
+      TrainingPlanTask(
+        id: 'done', kind: TrainingTaskKind.dailyChallenge,
+        module: TrainingModule.nanikiru, targetAttempts: 3, completedAttempts: 3,
+      ),
+      TrainingPlanTask(
+        id: 'second', kind: TrainingTaskKind.exploration,
+        module: TrainingModule.yaku, targetAttempts: 3, completedAttempts: 2,
+      ),
+    ]);
+    await tester.pumpWidget(_app(plan));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('training-task-done')), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('destination-uri')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('training-task-second')));
+    await tester.pumpAndSettle();
+    expect(find.text('/yaku-quiz?source=today-plan&target=1'), findsOneWidget);
+  });
+
+  testWidgets('点击跨日后已失效的旧行只刷新计划，不启动无关题组', (tester) async {
+    final old = _planWith(TrainingPlanTask(
+      id: 'old', kind: TrainingTaskKind.starterLesson,
+      module: TrainingModule.flashcard, targetAttempts: 3,
+    ));
+    final next = _planWith(TrainingPlanTask(
+      id: 'new', kind: TrainingTaskKind.exploration,
+      module: TrainingModule.yaku, targetAttempts: 3,
+    ));
+    await tester.pumpWidget(_app(old, planNotifier: () => _RolloverPlanNotifier(old, next)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('training-task-old')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('destination-uri')), findsNothing);
+    expect(find.byKey(const ValueKey('training-task-new')), findsOneWidget);
+  });
+
   testWidgets('flashcard CTA carries only the remaining plan attempts',
       (tester) async {
     await _openNextTask(

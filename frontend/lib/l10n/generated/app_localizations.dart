@@ -2715,6 +2715,606 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No. Tanyao allows only numbered tiles 2–8, so honors and terminals are excluded.'**
   String get yakuQuizExplanationTanyaoAllowsHonors;
+
+  /// No description provided for @yakuSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search yaku'**
+  String get yakuSearch;
+
+  /// No description provided for @yakuOpenAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open hand allowed'**
+  String get yakuOpenAllowed;
+
+  /// No description provided for @yakuReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset filters'**
+  String get yakuReset;
+
+  /// No description provided for @yakuNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches. Try another name or reset the filters.'**
+  String get yakuNoResults;
+
+  /// No description provided for @yakuNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the star next to a yaku to save it here.'**
+  String get yakuNoFavorites;
+
+  /// No description provided for @yakuAddFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name} to favorites'**
+  String yakuAddFavorite(String name);
+
+  /// No description provided for @yakuRemoveFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from favorites'**
+  String yakuRemoveFavorite(String name);
+
+  /// No description provided for @yakuMangan.
+  ///
+  /// In en, this message translates to:
+  /// **'Mangan'**
+  String get yakuMangan;
+
+  /// No description provided for @yakuDoubleYakuman.
+  ///
+  /// In en, this message translates to:
+  /// **'Double Yakuman'**
+  String get yakuDoubleYakuman;
+
+  /// No description provided for @yakuConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions'**
+  String get yakuConditions;
+
+  /// No description provided for @yakuExample.
+  ///
+  /// In en, this message translates to:
+  /// **'Example'**
+  String get yakuExample;
+
+  /// No description provided for @yakuCombinations.
+  ///
+  /// In en, this message translates to:
+  /// **'Common Combinations'**
+  String get yakuCombinations;
+
+  /// No description provided for @yakuTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Tip'**
+  String get yakuTip;
+
+  /// No description provided for @yakuBackToQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to question'**
+  String get yakuBackToQuiz;
+
+  /// No description provided for @graveyardBySuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcard error rate by suit'**
+  String get graveyardBySuit;
+
+  /// No description provided for @graveyardNoStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice with flashcards to see your error rates here.'**
+  String get graveyardNoStats;
+
+  /// No description provided for @suitWinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Winds'**
+  String get suitWinds;
+
+  /// No description provided for @suitDragons.
+  ///
+  /// In en, this message translates to:
+  /// **'Dragons'**
+  String get suitDragons;
+
+  /// No description provided for @reviewTargetReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s review target is complete.'**
+  String get reviewTargetReached;
+
+  /// No description provided for @settingsEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound effects'**
+  String get settingsEffects;
+
+  /// No description provided for @settingsVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Tile pronunciation'**
+  String get settingsVoice;
+
+  /// No description provided for @settingsHaptics.
+  ///
+  /// In en, this message translates to:
+  /// **'Haptic feedback'**
+  String get settingsHaptics;
+
+  /// No description provided for @settingsAudioSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'This setting applies now but couldn’t be saved for next time.'**
+  String get settingsAudioSaveError;
+
+  /// No description provided for @tileReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear again'**
+  String get tileReplay;
+
+  /// No description provided for @handAnalyzerHistorySaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save changes. Please try again.'**
+  String get handAnalyzerHistorySaveError;
+
+  /// No description provided for @yakuExampleAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze the 13 tiles'**
+  String get yakuExampleAnalyze;
+
+  /// No description provided for @yakuExampleWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Winning tile'**
+  String get yakuExampleWin;
+
+  /// No description provided for @yakuExampleRiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Example discards'**
+  String get yakuExampleRiver;
+
+  /// No description provided for @yakuCombosNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways to combine this yaku. Han totals count only the listed yaku in a closed hand.'**
+  String get yakuCombosNote;
+
+  /// No description provided for @yakuExampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other winning tiles in the analyzer. It checks hand shape, not yaku or points.'**
+  String get yakuExampleHint;
+
+  /// No description provided for @yakuFavoriteSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites changed for this session only.'**
+  String get yakuFavoriteSaveError;
+
+  /// No description provided for @yakuTipRiichi.
+  ///
+  /// In en, this message translates to:
+  /// **'After declaring, keep the hand closed and discard what you draw unless you win or can legally declare a concealed kan.'**
+  String get yakuTipRiichi;
+
+  /// No description provided for @yakuTipTanyao.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the pair too. Even a single pair of ones rules out Tanyao.'**
+  String get yakuTipTanyao;
+
+  /// No description provided for @yakuTipPinfu.
+  ///
+  /// In en, this message translates to:
+  /// **'Here 6–7 can take a 5 or 8. A dragon pair would spoil Pinfu even with this two-sided wait.'**
+  String get yakuTipPinfu;
+
+  /// No description provided for @yakuTipYakuhai.
+  ///
+  /// In en, this message translates to:
+  /// **'A pair is not enough. A triplet of your seat wind counts twice if it is also the round wind.'**
+  String get yakuTipYakuhai;
+
+  /// No description provided for @yakuTipIipeiko.
+  ///
+  /// In en, this message translates to:
+  /// **'Match both suit and numbers. Calling one of the two sequences opens the hand and loses Iipeikou.'**
+  String get yakuTipIipeiko;
+
+  /// No description provided for @yakuRuleChanta.
+  ///
+  /// In en, this message translates to:
+  /// **'Every group and the pair must include a 1, a 9 or an honor. Include at least one sequence and one honor.'**
+  String get yakuRuleChanta;
+
+  /// No description provided for @yakuTipChanta.
+  ///
+  /// In en, this message translates to:
+  /// **'Only 123 and 789 work as sequences. Without honors, check for Junchan instead.'**
+  String get yakuTipChanta;
+
+  /// No description provided for @yakuTipHonitsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep useful dragons and winds. With no honors left, check for Chinitsu instead.'**
+  String get yakuTipHonitsu;
+
+  /// No description provided for @yakuTipChitoitsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Four copies of a tile never count as two pairs. Look for seven different tile types.'**
+  String get yakuTipChitoitsu;
+
+  /// No description provided for @yakuTipToitoi.
+  ///
+  /// In en, this message translates to:
+  /// **'Imagine winning by ron on the 6 here. It completes a triplet but does not make it concealed.'**
+  String get yakuTipToitoi;
+
+  /// No description provided for @yakuTipSanshoku.
+  ///
+  /// In en, this message translates to:
+  /// **'Look for the same three numbers in each suit. Opening the hand costs one han.'**
+  String get yakuTipSanshoku;
+
+  /// No description provided for @yakuTipIkkitsukan.
+  ///
+  /// In en, this message translates to:
+  /// **'Seeing all nine ranks is not enough. You must be able to split them into 123, 456 and 789.'**
+  String get yakuTipIkkitsukan;
+
+  /// No description provided for @yakuTipChinitsu.
+  ///
+  /// In en, this message translates to:
+  /// **'One wind or dragon changes the flush. Sort by number to see overlapping waits.'**
+  String get yakuTipChinitsu;
+
+  /// No description provided for @yakuRuleMenzenTsumo.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw the winning tile yourself with a closed hand.'**
+  String get yakuRuleMenzenTsumo;
+
+  /// No description provided for @yakuTipMenzenTsumo.
+  ///
+  /// In en, this message translates to:
+  /// **'A concealed kan keeps your hand closed. A chi, pon or open kan does not.'**
+  String get yakuTipMenzenTsumo;
+
+  /// No description provided for @yakuRuleIppatsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Win after declaring riichi and no later than your next draw. No chi, pon or kan may interrupt that interval.'**
+  String get yakuRuleIppatsu;
+
+  /// No description provided for @yakuTipIppatsu.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a timing bonus. A good wait gives you more ways to win in the short window.'**
+  String get yakuTipIppatsu;
+
+  /// No description provided for @yakuRuleHaitei.
+  ///
+  /// In en, this message translates to:
+  /// **'Win by drawing the last tile of the live wall, not a kan replacement tile.'**
+  String get yakuRuleHaitei;
+
+  /// No description provided for @yakuTipHaitei.
+  ///
+  /// In en, this message translates to:
+  /// **'If the player discards instead and you win by ron, the yaku is Houtei.'**
+  String get yakuTipHaitei;
+
+  /// No description provided for @yakuRuleHoutei.
+  ///
+  /// In en, this message translates to:
+  /// **'Win by ron on the discard made after the last draw from the live wall.'**
+  String get yakuRuleHoutei;
+
+  /// No description provided for @yakuTipHoutei.
+  ///
+  /// In en, this message translates to:
+  /// **'The discard must be the final one. Furiten still prevents a ron win.'**
+  String get yakuTipHoutei;
+
+  /// No description provided for @yakuRuleRinshanKaihou.
+  ///
+  /// In en, this message translates to:
+  /// **'Win on the replacement tile you draw after declaring a kan.'**
+  String get yakuRuleRinshanKaihou;
+
+  /// No description provided for @yakuTipRinshanKaihou.
+  ///
+  /// In en, this message translates to:
+  /// **'The four ones form a kan. Its replacement draw explains the extra tile in this completed hand.'**
+  String get yakuTipRinshanKaihou;
+
+  /// No description provided for @yakuRuleChankan.
+  ///
+  /// In en, this message translates to:
+  /// **'Win by ron when an opponent tries to add the winning tile to an exposed triplet to make a kan.'**
+  String get yakuRuleChankan;
+
+  /// No description provided for @yakuTipChankan.
+  ///
+  /// In en, this message translates to:
+  /// **'Here the opponent adds the 5 to a pon. You use it between 4 and 6 before the kan is completed.'**
+  String get yakuTipChankan;
+
+  /// No description provided for @yakuRuleDoubleRiichi.
+  ///
+  /// In en, this message translates to:
+  /// **'Declare riichi on your first discard before any chi, pon or kan.'**
+  String get yakuRuleDoubleRiichi;
+
+  /// No description provided for @yakuTipDoubleRiichi.
+  ///
+  /// In en, this message translates to:
+  /// **'Score two han in place of ordinary riichi. Do not add another han for riichi.'**
+  String get yakuTipDoubleRiichi;
+
+  /// No description provided for @yakuRuleSanshokuDoukou.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a triplet or quad of the same number in each of the three suits.'**
+  String get yakuRuleSanshokuDoukou;
+
+  /// No description provided for @yakuTipSanshokuDoukou.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the three sets of threes here. Three matching sequences would be Sanshoku Doujun.'**
+  String get yakuTipSanshokuDoukou;
+
+  /// No description provided for @yakuRuleSanKantsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Declare three kans in one winning hand. Open and concealed kans both count.'**
+  String get yakuRuleSanKantsu;
+
+  /// No description provided for @yakuTipSanKantsu.
+  ///
+  /// In en, this message translates to:
+  /// **'A kan uses four physical tiles but fills one group. This completed example has 17 tiles.'**
+  String get yakuTipSanKantsu;
+
+  /// No description provided for @yakuRuleSanAnkou.
+  ///
+  /// In en, this message translates to:
+  /// **'Make three concealed triplets or concealed kans. The fourth group may be open.'**
+  String get yakuRuleSanAnkou;
+
+  /// No description provided for @yakuTipSanAnkou.
+  ///
+  /// In en, this message translates to:
+  /// **'Ron on 6 completes a sequence here, so all three triplets remain concealed.'**
+  String get yakuTipSanAnkou;
+
+  /// No description provided for @yakuRuleShousangen.
+  ///
+  /// In en, this message translates to:
+  /// **'Use two different dragons as triplets or quads and the third dragon as the pair.'**
+  String get yakuRuleShousangen;
+
+  /// No description provided for @yakuTipShousangen.
+  ///
+  /// In en, this message translates to:
+  /// **'Each dragon set also earns one Yakuhai. Three dragon sets would instead give Daisangen.'**
+  String get yakuTipShousangen;
+
+  /// No description provided for @yakuRuleHonroutou.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only 1s, 9s and honors, with at least one terminal and one honor. No sequences are possible.'**
+  String get yakuRuleHonroutou;
+
+  /// No description provided for @yakuTipHonroutou.
+  ///
+  /// In en, this message translates to:
+  /// **'The hand can be all triplets or seven distinct pairs. The example uses ron to finish the white dragon triplet.'**
+  String get yakuTipHonroutou;
+
+  /// No description provided for @yakuRuleJunchan.
+  ///
+  /// In en, this message translates to:
+  /// **'Every group and the pair must contain a 1 or 9. Include at least one sequence and no honors.'**
+  String get yakuRuleJunchan;
+
+  /// No description provided for @yakuTipJunchan.
+  ///
+  /// In en, this message translates to:
+  /// **'A pair of winds breaks Junchan. Replace it with a pair of ones or nines.'**
+  String get yakuTipJunchan;
+
+  /// No description provided for @yakuRuleRyanpeikou.
+  ///
+  /// In en, this message translates to:
+  /// **'In a closed hand, form two pairs of identical sequences plus a pair of tiles.'**
+  String get yakuRuleRyanpeikou;
+
+  /// No description provided for @yakuTipRyanpeikou.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the four sequences as two matching pairs. Do not also count Iipeikou or Seven Pairs.'**
+  String get yakuTipRyanpeikou;
+
+  /// No description provided for @yakuRuleKokushiMusou.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect the 1 and 9 of each suit, all four winds and all three dragons, plus a duplicate of any one of them.'**
+  String get yakuRuleKokushiMusou;
+
+  /// No description provided for @yakuTipKokushiMusou.
+  ///
+  /// In en, this message translates to:
+  /// **'All thirteen types are present here. Any one of them can become the pair.'**
+  String get yakuTipKokushiMusou;
+
+  /// No description provided for @yakuRuleDaisangen.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a triplet or quad of each dragon: white, green and red.'**
+  String get yakuRuleDaisangen;
+
+  /// No description provided for @yakuTipDaisangen.
+  ///
+  /// In en, this message translates to:
+  /// **'If the third dragon is only a pair, look for Shousangen instead.'**
+  String get yakuTipDaisangen;
+
+  /// No description provided for @yakuRuleShousuushi.
+  ///
+  /// In en, this message translates to:
+  /// **'Make three wind triplets or quads and a pair of the remaining wind.'**
+  String get yakuRuleShousuushi;
+
+  /// No description provided for @yakuTipShousuushi.
+  ///
+  /// In en, this message translates to:
+  /// **'North is the pair here. The fourth group may be a numbered sequence.'**
+  String get yakuTipShousuushi;
+
+  /// No description provided for @yakuRuleDaisuushi.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a triplet or quad of all four winds. The remaining pair may be any other tile.'**
+  String get yakuRuleDaisuushi;
+
+  /// No description provided for @yakuTipDaisuushi.
+  ///
+  /// In en, this message translates to:
+  /// **'This guide counts Big Four Winds as double yakuman. Some rules, including WRC, count one yakuman.'**
+  String get yakuTipDaisuushi;
+
+  /// No description provided for @yakuRuleTsuuiisou.
+  ///
+  /// In en, this message translates to:
+  /// **'Build the entire hand from winds and dragons. No numbered tiles are allowed.'**
+  String get yakuRuleTsuuiisou;
+
+  /// No description provided for @yakuTipTsuuiisou.
+  ///
+  /// In en, this message translates to:
+  /// **'Seven different honor pairs also work: one pair of each wind and each dragon.'**
+  String get yakuTipTsuuiisou;
+
+  /// No description provided for @yakuRuleRyuuiisou.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only green tiles: bamboo 2, 3, 4, 6 and 8 and the green dragon.'**
+  String get yakuRuleRyuuiisou;
+
+  /// No description provided for @yakuTipRyuuiisou.
+  ///
+  /// In en, this message translates to:
+  /// **'The only possible sequence is 234 of bamboo. The green dragon is allowed, not required.'**
+  String get yakuTipRyuuiisou;
+
+  /// No description provided for @yakuRuleChinroutou.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only ones and nines. Form four triplets or quads and a pair.'**
+  String get yakuRuleChinroutou;
+
+  /// No description provided for @yakuTipChinroutou.
+  ///
+  /// In en, this message translates to:
+  /// **'There are just six different terminal tiles. Seven distinct pairs cannot be made from them.'**
+  String get yakuTipChinroutou;
+
+  /// No description provided for @yakuRuleChuurenPoutou.
+  ///
+  /// In en, this message translates to:
+  /// **'In one suit, collect 1112345678999 plus one more tile of that suit. Stay closed and declare no kan.'**
+  String get yakuRuleChuurenPoutou;
+
+  /// No description provided for @yakuTipChuurenPoutou.
+  ///
+  /// In en, this message translates to:
+  /// **'With the exact thirteen tiles shown, any rank in the suit wins. Other waits can also make Nine Gates.'**
+  String get yakuTipChuurenPoutou;
+
+  /// No description provided for @yakuRuleSuuKantsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Declare all four kans yourself and complete the hand with a pair.'**
+  String get yakuRuleSuuKantsu;
+
+  /// No description provided for @yakuTipSuuKantsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Each kan adds one physical tile. The completed hand has 18 tiles, not 14.'**
+  String get yakuTipSuuKantsu;
+
+  /// No description provided for @yakuRuleTenhou.
+  ///
+  /// In en, this message translates to:
+  /// **'As dealer, win immediately with the initial fourteen tiles, before declaring a kan.'**
+  String get yakuRuleTenhou;
+
+  /// No description provided for @yakuTipTenhou.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no discard or later winning draw to add to this example. The starting hand is already complete.'**
+  String get yakuTipTenhou;
+
+  /// No description provided for @yakuRuleChiihou.
+  ///
+  /// In en, this message translates to:
+  /// **'As a non-dealer, win on your first draw before any chi, pon or kan.'**
+  String get yakuRuleChiihou;
+
+  /// No description provided for @yakuTipChiihou.
+  ///
+  /// In en, this message translates to:
+  /// **'The first draw must complete your hand. Winning on someone else’s discard is not Chiihou.'**
+  String get yakuTipChiihou;
+
+  /// No description provided for @yakuRuleSuuAnkou.
+  ///
+  /// In en, this message translates to:
+  /// **'Make four concealed triplets or concealed kans. Win by self-draw or by ron on the pair.'**
+  String get yakuRuleSuuAnkou;
+
+  /// No description provided for @yakuTipSuuAnkou.
+  ///
+  /// In en, this message translates to:
+  /// **'Here the red dragon completes the pair. Ron works because all four triplets were already concealed.'**
+  String get yakuTipSuuAnkou;
+
+  /// No description provided for @yakuRuleNagashiMangan.
+  ///
+  /// In en, this message translates to:
+  /// **'If the rules allow it, reach an exhaustive draw having discarded only 1s, 9s or honors, with none of your discards claimed.'**
+  String get yakuRuleNagashiMangan;
+
+  /// No description provided for @yakuTipNagashiMangan.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the discard row, not the hand. This is an optional draw settlement, not a five-han hand. WRC does not use it.'**
+  String get yakuTipNagashiMangan;
+
+  /// No description provided for @flashcardLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the tiles. Please try again.'**
+  String get flashcardLoadFailed;
+
+  /// No description provided for @flashcardComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashcards complete'**
+  String get flashcardComplete;
 }
 
 class _AppLocalizationsDelegate

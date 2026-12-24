@@ -1,204 +1,200 @@
-/// Yaku detail screen — tile layouts, conditions, han, combos, and tips.
-///
-/// Receives a yaku [id] via route parameter and displays the full
-/// yaku info card with expandable conditions and combo suggestions.
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/tz_button.dart';
 import '../domain/yaku_data.dart';
-import '../domain/yaku_favorites_provider.dart';
+import 'yaku_labels.dart';
 
-/// Full-screen detail card for a single yaku, rendered as five scrollable
-/// card sections: basic info, conditions, example hand, common combos, and
-/// a pro tip. Favorites toggle persisted via [yakuFavoritesProvider].
-class YakuDetailScreen extends ConsumerWidget {
-  /// The route-parameter yaku identifier used to look up data from [staticYakuList].
+/// 从答题解析打开时，只允许返回原题，避免新题组覆盖尚未完成的练习。
+class YakuDetailScreen extends StatelessWidget {
+  const YakuDetailScreen({
+    super.key,
+    required this.yakuId,
+    this.fromQuiz = false,
+  });
+
   final String yakuId;
+  final bool fromQuiz;
 
-  const YakuDetailScreen({super.key, required this.yakuId});
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/collection');
+    }
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final yaku = getYakuById(yakuId);
-    final favorites = ref.watch(yakuFavoritesProvider);
-    final isFavorite = favorites.contains(yakuId);
-    if (yaku == null) {
-      return Scaffold(
-        backgroundColor: AppColors.jadeDeep,
-        body: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(l10n.commonNotFound,
-              style: const TextStyle(color: AppColors.jadeWhiteDim)),
-          TextButton(
-              onPressed: () => context.pop(), child: Text(l10n.commonGoBack)),
-        ])),
-      );
-    }
-
     return Scaffold(
       backgroundColor: AppColors.jadeDeep,
       appBar: AppBar(
         backgroundColor: AppColors.jadeDeep,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.jadeWhiteDim),
-          onPressed: () => context.pop(),
+        leading: BackButton(onPressed: () => _back(context)),
+        title: Text(
+          yaku?.displayName(l10n) ?? l10n.homeCollection,
+          overflow: TextOverflow.ellipsis,
         ),
-        title: Text(yaku.nameEn,
-            style: const TextStyle(color: AppColors.jadeWhite)),
-        actions: [
-          // ⭐ Favorites toggle — persisted to Hive via yakuFavoritesProvider
-          IconButton(
-            icon: Icon(
-              isFavorite ? Icons.star : Icons.star_border,
-              color: AppColors.neonGold,
+        actions: [if (yaku != null) YakuFavoriteButton(yaku: yaku)],
+      ),
+      body: yaku == null
+          ? Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(l10n.commonNotFound),
+                TextButton(
+                  onPressed: () => _back(context),
+                  child: Text(l10n.commonGoBack),
+                ),
+              ]),
+            )
+          : SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: _content(context, yaku),
+              ),
             ),
-            onPressed: () =>
-                ref.read(yakuFavoritesProvider.notifier).toggle(yakuId),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          /// Section 1 — Basic info: name, Japanese name badge, han count,
-          /// difficulty tag, and a short prose description.
-          _card([
-            Row(children: [
-              Expanded(
-                  child: Text(yaku.nameEn,
-                      style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.jadeWhite))),
-              Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                      color: AppColors.neonGold.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Text(yaku.nameJp,
-                      style: const TextStyle(
-                          fontSize: 13, color: AppColors.neonGold))),
-            ]),
-            const SizedBox(height: 8),
-            Row(children: [
-              _tag(yaku.openHan == null
-                  ? l10n.yakuDetailClosedHan(yaku.closedHan)
-                  : l10n.yakuDetailClosedOpenHan(
-                      yaku.closedHan,
-                      yaku.openHan!,
-                    )),
-              const SizedBox(width: 8),
-              _tag(yaku.difficulty),
-            ]),
-            const SizedBox(height: 12),
-            Text(yaku.description,
-                style: const TextStyle(
-                    fontSize: 14, color: AppColors.jadeWhiteDim, height: 1.6)),
-          ]),
-          const SizedBox(height: 16),
-
-          /// Section 2 — Conditions: checklist of must-have and must-not-have
-          /// requirements, each prefixed with ✅ or ❌ for quick scanning.
-          _sectionTitle('Conditions'),
-          _card(yaku.conditions
-              .map((c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                              c.startsWith('Must not') ||
-                                      c.startsWith('Cannot') ||
-                                      c.startsWith('No')
-                                  ? '❌'
-                                  : '✅',
-                              style: const TextStyle(fontSize: 14)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                              child: Text(c,
-                                  style: const TextStyle(
-                                      fontSize: 14,
-                                      color: AppColors.jadeWhite,
-                                      height: 1.5))),
-                        ]),
-                  ))
-              .toList()),
-          const SizedBox(height: 16),
-
-          /// Section 3 — Example: one or more tile-layout strings showing
-          /// what a winning hand with this yaku looks like.
-          _sectionTitle('Example'),
-          _card(yaku.examples
-              .map((e) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(e,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            color: AppColors.jadeWhite,
-                            height: 1.6)),
-                  ))
-              .toList()),
-          const SizedBox(height: 16),
-
-          /// Section 4 — Common combinations: yaku that frequently appear
-          /// together with this one, each showing the combined han total.
-          _sectionTitle('Common Combinations'),
-          _card(yaku.combos
-              .map((c) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(children: [
-                      Expanded(
-                          child: Text(c.name,
-                              style: const TextStyle(
-                                  fontSize: 14, color: AppColors.jadeWhite))),
-                      Text('${c.totalHan} Han',
-                          style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.neonGold)),
-                    ]),
-                  ))
-              .toList()),
-          const SizedBox(height: 16),
-
-          /// Section 5 — Pro tip: a single actionable piece of strategy advice
-          /// (prefixed with 💡) to help the player pursue or avoid this yaku.
-          _sectionTitle('Pro Tip'),
-          _card([
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('💡', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: Text(yaku.tip,
-                      style: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.jadeWhiteDim,
-                          height: 1.6))),
-            ])
-          ]),
-          const SizedBox(height: 24),
-          TzButton(
-            label: l10n.yakuQuizStart,
-            style: TzButtonStyle.gold,
-            icon: Icons.school,
-            onPressed: () => context.push('/yaku-quiz'),
-          ),
-          const SizedBox(height: 40),
-        ]),
-      ),
     );
   }
 
-  /// Renders a gold, uppercase section heading with letter-spacing,
-  /// used to label each of the five info cards.
+  Widget _content(BuildContext context, YakuData yaku) {
+    final l10n = AppLocalizations.of(context)!;
+    final guidance = yaku.guidance(l10n);
+    final combos = yaku.combos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _card([
+          Text(
+            yaku.displayName(l10n),
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: AppColors.jadeWhite,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            yaku.nameJp,
+            style: const TextStyle(fontSize: 16, color: AppColors.neonGold),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _tag(yaku.scoreLabel(l10n)),
+              if (yaku.group != YakuGroup.yakuman) _tag(yaku.group.label(l10n)),
+            ],
+          ),
+        ]),
+        _sectionTitle(l10n.yakuConditions),
+        _card([Text(guidance.rule, style: _body)]),
+        _sectionTitle(yaku.id == 'nagashi_mangan'
+            ? l10n.yakuExampleRiver
+            : l10n.yakuExample),
+        _example(context, yaku),
+        if (combos.isNotEmpty) ...[
+          _sectionTitle(l10n.yakuCombinations),
+          _card([
+            Text(l10n.yakuCombosNote, style: _body),
+            const SizedBox(height: 10),
+            for (final combo in combos)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Wrap(
+                  spacing: 10,
+                  children: [
+                    Text(combo.name, style: _body),
+                    Text(
+                      l10n.yakuQuizHanOption(combo.totalHan),
+                      style: _body.copyWith(color: AppColors.neonGold),
+                    ),
+                  ],
+                ),
+              ),
+          ]),
+        ],
+        _sectionTitle(l10n.yakuTip),
+        _card([Text(guidance.tip, style: _body)]),
+        const SizedBox(height: 24),
+        TzButton(
+          label: fromQuiz ? l10n.yakuBackToQuiz : l10n.yakuQuizStart,
+          style: TzButtonStyle.gold,
+          icon: fromQuiz ? Icons.arrow_back : Icons.school,
+          onPressed: () {
+            if (fromQuiz) {
+              _back(context);
+            } else {
+              context.push('/yaku-quiz');
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _example(BuildContext context, YakuData yaku) {
+    final l10n = AppLocalizations.of(context)!;
+    final winningTile = yaku.winningTile;
+    return _card([
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final group in yaku.exampleGroups)
+            Wrap(
+              children: [for (final id in group) _tile(id)],
+            ),
+        ],
+      ),
+      if (winningTile != null) ...[
+        const SizedBox(height: 12),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 10,
+          children: [
+            Text(l10n.yakuExampleWin, style: _body),
+            _tile(winningTile),
+          ],
+        ),
+        const Divider(color: AppColors.jadeHover),
+        TextButton.icon(
+          key: const ValueKey('yaku-example-analyze'),
+          onPressed: () => context.push('/hand-analyzer?example=${yaku.id}'),
+          icon: const Icon(Icons.analytics_outlined),
+          label: Text(l10n.yakuExampleAnalyze),
+        ),
+        Text(l10n.yakuExampleHint, style: _body),
+      ],
+    ]);
+  }
+
+  Widget _tile(String id) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 1),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SvgPicture.asset('assets/tiles/$id.svg', width: 28, height: 39),
+            Text(id, style: _body.copyWith(fontSize: 11)),
+          ],
+        ),
+      );
+
+  static const _body = TextStyle(
+    fontSize: 14,
+    color: AppColors.jadeWhiteDim,
+    height: 1.55,
+  );
+
   Widget _sectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 4),
+      padding: const EdgeInsets.fromLTRB(4, 16, 0, 8),
       child: Text(title,
           style: const TextStyle(
               fontSize: 12,
@@ -208,8 +204,6 @@ class YakuDetailScreen extends ConsumerWidget {
     );
   }
 
-  /// Wraps [children] in a full-width rounded container with the
-  /// standard card background, border, and 16 px inner padding.
   Widget _card(List<Widget> children) {
     return Container(
       width: double.infinity,
@@ -224,8 +218,6 @@ class YakuDetailScreen extends ConsumerWidget {
     );
   }
 
-  /// Returns a small rounded pill label for han counts and difficulty
-  /// badges, styled with a muted background consistent with the theme.
   Widget _tag(String text) {
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../core/storage/storage_service.dart';
 import '../domain/hand_analysis_history.dart';
 
@@ -23,10 +25,14 @@ class StorageServiceHandAnalysisHistoryStore
       );
 
   @override
-  Future<void> write(HandAnalysisHistory history) => _storage.setJson(
-        storageKey,
-        history.toJson(),
-      );
+  Future<void> write(HandAnalysisHistory history) async {
+    final value = history.toJson();
+    // 底层存储会记录并吞掉 I/O 异常，回读确认后才能向用户报告成功。
+    await _storage.setJson(storageKey, value);
+    if (jsonEncode(_storage.getJson(storageKey)) != jsonEncode(value)) {
+      throw StateError('手牌分析记录写入校验失败');
+    }
+  }
 }
 
 /// Lightweight adapter for tests, previews, or a storage-unavailable fallback.

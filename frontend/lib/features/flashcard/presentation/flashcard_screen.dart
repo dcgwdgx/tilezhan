@@ -57,9 +57,11 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   Timer? _countdownTimer; // 倒计时定时器，每 50ms 滴答一次
   Timer? _autoAdvanceTimer; // 正确答案 800ms 后的自动推进，可被手动关闭取消
   Timer? _nextCardTimer; // 助记关闭动画后的 150ms 切题定时器
-  double _countdownValue = 8.0; // 当前倒计时剩余秒数（8.0 → 0.0）
+  final _remainingMs = ValueNotifier<int>(_totalMs);
+  late final AppLifecycleListener _lifecycle;
+  bool _hidden = false;
   late AnimationController _feedbackCtrl; // 答题反馈动画控制器（正确 pulse / 成功条滑入）
-  static const _totalTime = 8.0; // 每题总倒计时时长（秒）
+  static const _totalMs = 8000;
   bool get _isReview => widget.reviewCardId != null;
   late final String _trainingSessionId;
   late final String _trainingSessionDateKey;
@@ -79,6 +81,21 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _hidden = true;
+        _countdownTimer?.cancel();
+      },
+      onResume: () {
+        if (!_hidden || !mounted) return;
+        _hidden = false;
+        if (_countdownStarted && !ref.read(flashcardQuizProvider).isAnswering) {
+          _runCountdown();
+        } else {
+          setState(() {});
+        }
+      },
+    );
     _trainingSessionId = DateTime.now().microsecondsSinceEpoch.toString();
     _trainingSessionDateKey = trainingDateKey(DateTime.now());
     // 初始化答题反馈动画控制器，1000ms 周期驱动 pulse 与 success bar 动画
@@ -92,20 +109,39 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
         _maybeShowBattleReport();
         return;
       }
-      try {
-        await ref.read(flashcardQuizProvider.notifier).initQuiz(
-              suite: widget.suite,
-              reviewCardId: widget.reviewCardId,
-            );
-      } on ArgumentError {
-        if (!mounted) return;
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/');
-        }
-      }
+      await _loadQuiz(widget.suite);
     });
+  }
+
+  bool _loading = false;
+  bool _loadFailed = false;
+  String _requestedSuite = 'all';
+
+  Future<void> _loadQuiz(String suite) async {
+    if (_loading || _gameOver || ref.read(flashcardQuizProvider).isAnswering)
+      return;
+    _cancelTimer();
+    AudioService.stopVoice();
+    setState(() {
+      _loading = true;
+      _requestedSuite = suite;
+      _loadFailed = false;
+    });
+    try {
+      await ref.read(flashcardQuizProvider.notifier).initQuiz(
+            suite: suite,
+            reviewCardId: widget.reviewCardId,
+          );
+      if (mounted && ref.read(flashcardQuizProvider).totalCount == 0) {
+        _loadFailed = true;
+      }
+    } on ArgumentError {
+      if (mounted) _leaveScreen();
+    } on Object {
+      _loadFailed = true;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -114,6 +150,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     _countdownTimer?.cancel();
     _autoAdvanceTimer?.cancel();
     _nextCardTimer?.cancel();
+    AudioService.stopVoice();
+    _lifecycle.dispose();
+    _remainingMs.dispose();
     _feedbackCtrl.dispose();
     super.dispose();
   }
@@ -125,36 +164,25 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     _countdownStarted = false;
   }
 
-  // 启动 8 秒倒计时。
-  //
-  // 每 50ms 滴答一次（共 160 步从 8.0 降到 0.0），驱动 [TzCountdownRing] 的平滑动画。
-  // [playVoice] 为 true 时播放牌面语音（仅首次显示题目时）。
-  // 倒计时归零且未在答题反馈中时自动触发超时处理。
-  void _startCountdown({bool playVoice = false}) {
-    _countdownTimer?.cancel(); // 先取消旧定时器，防止重复启动导致多个定时器并发
-    _countdownValue = _totalTime; // 重置倒计时初值
-    if (playVoice) {
-      final tile = ref.read(flashcardQuizProvider).currentTile;
-      if (tile != null) AudioService.playVoice(tile.id); // 播放牌名语音
-    }
-    // 每 50ms 滴答，进度递减 0.05 秒
-    _countdownTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      _countdownValue -= 0.05;
-      if (_countdownValue <= 0) {
-        _countdownValue = 0;
-        timer.cancel(); // 倒计时结束，停止定时器
-        final state = ref.read(flashcardQuizProvider);
-        if (!state.isAnswering) {
-          // 用户未在答题反馈中 → 超时判错
-          _handleTimeout();
-        }
+  // 只更新倒计时环，避免每秒重建 20 次题面；恢复前台时沿用剩余时长。
+  void _runCountdown() {
+    _countdownTimer?.cancel();
+    const interval = Duration(milliseconds: 50);
+    final start = _remainingMs.value;
+    _countdownTimer = Timer.periodic(interval, (timer) {
+      final left = start - timer.tick * interval.inMilliseconds;
+      if (left > 0) {
+        _remainingMs.value = left;
+        return;
       }
-      setState(() {}); // 触发 UI 刷新（更新倒计时环）
+      timer.cancel();
+      _remainingMs.value = 0;
+      _handleTimeout();
     });
   }
 
   // 倒计时超时处理：播放错误音效 → 提交错误答案 → SRS 记录（质量 0）→ 展示助记 → 体力服务记错。
-  // 超时不扣心，但归零连斩并进错题池。
+  // 超时记入错题池并重置连胜；仅启用训练限制的非复习场次可能扣心。
   void _handleTimeout() {
     final quiz = ref.read(flashcardQuizProvider);
     if (_gameOver || quiz.isAnswering) return;
@@ -190,7 +218,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   /// 回答提交后的流程：录战绩 → 扣体力 → 弹促销/战绩窗口。
   ///
   /// 费用逻辑：每日挑战 3 题免费 → 心数消耗 → 心耗尽弹窗。
-  /// 错误回答不耗心（进错题池），但会归零连斩。
+  /// 进入错题池并重置连胜，是否扣心由当前训练策略决定。
   void _handleAnswer(String selectedTileId) {
     final quiz = ref.read(flashcardQuizProvider);
     if (_gameOver || quiz.isAnswering) return;
@@ -378,12 +406,25 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
 
   // 显示当前牌面的助记卡片覆盖层。
   // 设置 quiz 状态为"助记展示中"，触发 [_buildMnemonicOverlay] 渲染。
+  // 用户主动翻开助记卡后由用户决定何时继续，不能被原自动切题定时器打断。
+  void _openMnemonic() {
+    final quiz = ref.read(flashcardQuizProvider);
+    if (!quiz.isAnswering ||
+        quiz.isShowingMnemonic ||
+        _claimedAdvanceSequence == _answerSequence) return;
+    _autoAdvanceTimer?.cancel();
+    _autoAdvanceTimer = null;
+    AudioService.playFlip();
+    _showMnemonic();
+  }
+
   void _showMnemonic() {
     ref.read(flashcardQuizProvider.notifier).showMnemonic();
     setState(() {});
   }
 
   int _beginAnswerAdvance() {
+    AudioService.stopVoice();
     _autoAdvanceTimer?.cancel();
     _autoAdvanceTimer = null;
     _nextCardTimer?.cancel();
@@ -421,17 +462,21 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
         questionIndex != currentAfterSave.currentIndex ||
         tileId != currentAfterSave.currentTile?.id ||
         !currentAfterSave.isAnswering ||
+        (expectedAnswerSequence != null &&
+            currentAfterSave.isShowingMnemonic) ||
         _claimedAdvanceSequence == answerSequence) {
       return;
     }
     _claimedAdvanceSequence = answerSequence;
 
+    AudioService.stopVoice();
     ref.read(flashcardQuizProvider.notifier).hideMnemonic();
     if (_gameOver) {
       _maybeShowBattleReport();
       return;
     }
     if (_planTargetReached) {
+      if (!_planContextChanged && !_isReview) AudioService.playComplete();
       _leaveScreen();
       return;
     }
@@ -445,7 +490,11 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
         return;
       }
       ref.read(flashcardQuizProvider.notifier).nextCard(); // 切换到下一张牌
-      _startCountdown(); // 新题倒计时
+      // 下一张牌由 build 统一启动倒计时并读牌，结束页不再启动定时器。
+      if (ref.read(flashcardQuizProvider).isFinished) {
+        _cancelTimer();
+        if (!_isReview) AudioService.playComplete();
+      }
     });
   }
 
@@ -469,11 +518,30 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     final state = ref.watch(flashcardQuizProvider);
     final tile = state.currentTile;
 
-    if (state.isFinished) {
+    if (_loadFailed ||
+        (!_loading && tile != null && state.options.length < 2)) {
+      final l10n = AppLocalizations.of(context)!;
+      return Scaffold(
+        backgroundColor: AppColors.jadeDeep,
+        appBar: AppBar(leading: BackButton(onPressed: _closeScreen)),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.flashcardLoadFailed, textAlign: TextAlign.center),
+              TextButton(
+                onPressed: () => _loadQuiz(_requestedSuite),
+                child: Text(l10n.defenseRetry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (!_loading && state.totalCount > 0 && state.isFinished) {
       return _withProgressPopGuard(_buildFinishedScreen(state));
     }
-
-    if (tile == null || state.totalCount == 0) {
+    if (_loading || tile == null) {
       return const Scaffold(
         backgroundColor: AppColors.jadeDeep,
         body:
@@ -493,22 +561,51 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                 _buildTopBar(state),
                 const SizedBox(height: 8),
                 if (!_isReview) _buildSuitFilter(state),
-                const Spacer(),
-                _buildCountdownRing(),
-                const SizedBox(height: 16),
-                _buildTileDisplay(tile),
-                const SizedBox(height: 24),
-                _buildOptions(tile, state),
-                const SizedBox(height: 8),
-                _buildProgressDots(state),
-                const SizedBox(height: 8),
-                _buildHint(state),
-                const Spacer(),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final compact = bounds.maxHeight < 660;
+                      return SingleChildScrollView(
+                        key: ValueKey((state.suite, state.currentIndex)),
+                        child: ConstrainedBox(
+                          constraints:
+                              BoxConstraints(minHeight: bounds.maxHeight),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (compact)
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _buildCountdownRing(),
+                                    const SizedBox(width: 24),
+                                    _buildTileDisplay(tile, compact: true),
+                                  ],
+                                )
+                              else ...[
+                                _buildCountdownRing(),
+                                const SizedBox(height: 16),
+                                _buildTileDisplay(tile),
+                              ],
+                              SizedBox(height: compact ? 12 : 24),
+                              _buildOptions(tile, state),
+                              const SizedBox(height: 8),
+                              _buildProgressDots(state),
+                              const SizedBox(height: 8),
+                              _buildHint(state),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ],
             ),
             if (state.isShowingMnemonic) // 助记卡片全屏覆盖层
               _buildMnemonicOverlay(tile),
             if (state.isAnswering &&
+                !state.isShowingMnemonic &&
                 state.lastCorrectId != null) // 答对时底部滑入 slogan 条
               _buildSuccessBar(tile),
           ],
@@ -525,9 +622,12 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   // 如果正在展示答题反馈（isAnswering=true），则重置标记等待下一帧。
   void _startCountdownIfNeeded() {
     final state = ref.read(flashcardQuizProvider);
-    if (!state.isAnswering && !_countdownStarted) {
+    if (!_hidden && !state.isAnswering && !_countdownStarted) {
       _countdownStarted = true;
-      _startCountdown(playVoice: true); // 新题播放语音
+      _remainingMs.value = _totalMs;
+      _runCountdown();
+      final tile = state.currentTile;
+      if (tile != null) AudioService.playVoice(tile.id);
     }
     if (state.isAnswering) {
       _countdownStarted = false; // 反馈期间暂停倒计时逻辑，等待反馈结束
@@ -605,9 +705,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
-              onTap: () => ref
-                  .read(flashcardQuizProvider.notifier)
-                  .initQuiz(suite: s.$1),
+              key: ValueKey('flashcard-suit-${s.$1}'),
+              onTap:
+                  isActive || state.isAnswering ? null : () => _loadQuiz(s.$1),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -642,10 +742,13 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   // 将内部倒计时值映射到 [TzCountdownRing] 的参数：
   // progress 归一化到 0.0-1.0，urgent 在剩余 < 2 秒时触发红色闪烁。
   Widget _buildCountdownRing() {
-    return TzCountdownRing(
-      progress: _countdownValue / _totalTime, // 归一化进度 1.0 → 0.0
-      secondsLeft: _countdownValue.toInt(), // 剩余整秒数
-      urgent: _countdownValue < 2.0, // 少于 2 秒触发紧急红色动画
+    return ValueListenableBuilder<int>(
+      valueListenable: _remainingMs,
+      builder: (_, left, __) => TzCountdownRing(
+        progress: left / _totalMs,
+        secondsLeft: (left / 1000).ceil(),
+        urgent: left < 2000,
+      ),
     );
   }
 
@@ -654,7 +757,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   // 答题正确时触发缩放脉冲动画（先放大再回弹），并叠加 [TzPulsePainter] 金色波纹特效。
   // 边框颜色：正确=绿色，其他=牌面对应花色颜色。
   // 答题反馈期间点击牌面可查看助记。
-  Widget _buildTileDisplay(TileModel tile) {
+  Widget _buildTileDisplay(TileModel tile, {bool compact = false}) {
     final state = ref.read(flashcardQuizProvider);
     final isCorrect = state.lastCorrectId == tile.id;
     final assetPath = 'assets/tiles/${tile.id}.svg';
@@ -666,13 +769,14 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                 : (1 - _feedbackCtrl.value) * 0.15)
         : 1.0;
     return GestureDetector(
-      onTap: state.isAnswering ? _showMnemonic : null,
+      key: const ValueKey('flashcard-tile'),
+      onTap: state.isAnswering ? _openMnemonic : null,
       child: Transform.scale(
         scale: scale,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          width: 150,
-          height: 210,
+          width: compact ? 90 : 150,
+          height: compact ? 126 : 210,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -712,36 +816,20 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
     );
   }
 
-  // 构建四选项列表区域。
-  //
-  // 正常路径使用 provider 预计算的 4 个选项（含 3 个干扰项 + 正确答案）。
-  // Fallback：如果选项数异常（不应发生），现场调用 getDistractors 生成干扰项并随机排列。
-  Widget _buildOptions(TileModel tile, state) {
-    final options = state.options;
-    if (options.length != 4) {
-      // Fallback: 防御性代码，正常情况下预计算选项始终为 4
-      final distractors =
-          ref.read(flashcardQuizProvider.notifier).getDistractors(tile);
-      final fallback = [...distractors, tile]..shuffle();
-      return _buildOptionList(tile, state, fallback);
-    }
-    return _buildOptionList(tile, state, options);
-  }
-
-  // 渲染 4 个选项按钮（A/B/C/D），含答题反馈高亮逻辑。
-  //
+  // 始终复用本题预排的选项，数据不足时也不能在重绘时重新洗牌。
   // 颜色状态机：
   // - 默认：深玉色背景 [AppColors.jadeCard]
   // - 用户答对时：正确选项高亮绿色
   // - 用户答错时：正确选项高亮绿色（揭示答案），用户所选错误选项高亮红色
   // - 答题反馈期间（isAnswering=true）禁用点击
-  Widget _buildOptionList(TileModel tile, state, List<TileModel> options) {
+  Widget _buildOptions(TileModel tile, state) {
+    final List<TileModel> options = state.options;
     final letters = ['A', 'B', 'C', 'D'];
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        children: List.generate(4, (i) {
+        children: List.generate(options.length, (i) {
           final opt = options[i];
           final isCorrect = opt.id == tile.id;
           Color? bgColor; // null = 默认背景（未激活状态）
@@ -875,15 +963,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
   // 构建底部提示区域。
   //
   // 答错时：显示学习助记提示文字。
-  // 未答题时：显示脉冲动画提示（👆 点击牌面查看助记）。
+  // 答对后可主动翻开助记卡，答题前不泄露提示。
   Widget _buildHint(state) {
     final l10n = AppLocalizations.of(context)!;
     if (state.isAnswering && state.lastWrongId != null) {
       return Text(l10n.flashcardStudyHint,
           style: const TextStyle(fontSize: 12, color: AppColors.jadeWhiteDim));
     }
-    // 动画提示 — 脉冲箭头指向牌面，引导用户点击查看助记
-    return const _PulsingHint();
+    // 答题前不能翻看助记卡，只在可点击时显示提示。
+    return state.isAnswering
+        ? const _PulsingHint()
+        : const SizedBox(height: 18);
   }
 
   // 构建全屏助记卡片覆盖层。
@@ -937,6 +1027,12 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
                       fontSize: 12, color: AppColors.jadeWhiteMuted,
                       fontStyle: FontStyle.italic,
                     )),
+                if (AudioService.voiceEnabled)
+                  TextButton.icon(
+                    onPressed: () => AudioService.playVoice(tile.id),
+                    icon: const Icon(Icons.volume_up_rounded),
+                    label: Text(l10n.tileReplay),
+                  ),
                 const SizedBox(height: 16),
                 GestureDetector(
                   onTap: _hideMnemonic,
@@ -985,12 +1081,17 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             children: [
               const Text('✨', style: TextStyle(fontSize: 20)),
               const SizedBox(width: 8),
-              Text('"${tile.mnemonic.slogan}"',
+              Flexible(
+                child: Text(
+                  '"${tile.mnemonic.slogan}"',
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
-                  )),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -1016,7 +1117,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen>
             children: [
               const Text('🏆', style: TextStyle(fontSize: 56)),
               const SizedBox(height: 16),
-              Text(l10n.flashcardCorrect,
+              Text(l10n.flashcardComplete,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -1117,11 +1218,12 @@ class _PulsingHintState extends State<_PulsingHint>
           children: [
             const Text('👆', style: TextStyle(fontSize: 16)),
             const SizedBox(width: 6),
-            Text(AppLocalizations.of(context)!.flashcardTapHint,
-                style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.neonGold)),
+            Flexible(
+                child: Text(AppLocalizations.of(context)!.flashcardTapHint,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.neonGold))),
           ],
         ),
       ),

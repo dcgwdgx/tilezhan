@@ -1532,4 +1532,384 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get yakuQuizExplanationTanyaoAllowsHonors =>
       'Non. Le tanyao n\'accepte que les tuiles numérotées de 2 à 8 ; les honneurs et les terminales sont exclus.';
+
+  @override
+  String get yakuSearch => 'Rechercher un yaku';
+
+  @override
+  String get yakuOpenAllowed => 'Main ouverte';
+
+  @override
+  String get yakuReset => 'Réinitialiser';
+
+  @override
+  String get yakuNoResults =>
+      'Aucun résultat. Essayez un autre nom ou réinitialisez les filtres.';
+
+  @override
+  String get yakuNoFavorites =>
+      'Touchez l’étoile à côté d’un yaku pour le retrouver ici.';
+
+  @override
+  String yakuAddFavorite(String name) {
+    return 'Ajouter $name aux favoris';
+  }
+
+  @override
+  String yakuRemoveFavorite(String name) {
+    return 'Retirer $name des favoris';
+  }
+
+  @override
+  String get yakuMangan => 'Mangan';
+
+  @override
+  String get yakuDoubleYakuman => 'Double yakuman';
+
+  @override
+  String get yakuConditions => 'Conditions';
+
+  @override
+  String get yakuExample => 'Exemple';
+
+  @override
+  String get yakuCombinations => 'Combinaisons fréquentes';
+
+  @override
+  String get yakuTip => 'Conseil';
+
+  @override
+  String get yakuBackToQuiz => 'Retour à la question';
+
+  @override
+  String get graveyardBySuit => 'Taux d’erreur par famille de tuiles';
+
+  @override
+  String get graveyardNoStats =>
+      'Entraînez-vous avec les cartes pour voir vos taux d’erreur ici.';
+
+  @override
+  String get suitWinds => 'Vents';
+
+  @override
+  String get suitDragons => 'Dragons';
+
+  @override
+  String get reviewTargetReached => 'Objectif de révision du jour atteint.';
+
+  @override
+  String get settingsEffects => 'Effets sonores';
+
+  @override
+  String get settingsVoice => 'Prononciation des tuiles';
+
+  @override
+  String get settingsHaptics => 'Retour haptique';
+
+  @override
+  String get settingsAudioSaveError =>
+      'Ce réglage est actif, mais n’a pas pu être enregistré pour la prochaine fois.';
+
+  @override
+  String get tileReplay => 'Réécouter';
+
+  @override
+  String get handAnalyzerHistorySaveError =>
+      'Échec de l’enregistrement. Réessayez.';
+
+  @override
+  String get yakuExampleAnalyze => 'Analyser les 13 tuiles';
+
+  @override
+  String get yakuExampleWin => 'Tuile gagnante';
+
+  @override
+  String get yakuExampleRiver => 'Exemple de défausses';
+
+  @override
+  String get yakuCombosNote =>
+      'Autres combinaisons possibles. Seuls les yaku indiqués sont comptés, pour une main fermée.';
+
+  @override
+  String get yakuExampleHint =>
+      'Testez d’autres attentes. L’analyse porte sur la forme de la main, pas sur les yaku ni les points.';
+
+  @override
+  String get yakuFavoriteSaveError =>
+      'Favoris modifiés pour cette session uniquement.';
+
+  @override
+  String get yakuTipRiichi =>
+      'Après la déclaration, gardez la main fermée et défaussez la tuile piochée, sauf en cas de victoire ou de kan caché autorisé.';
+
+  @override
+  String get yakuTipTanyao =>
+      'Vérifiez aussi la paire. Une simple paire de 1 suffit à exclure le tanyao.';
+
+  @override
+  String get yakuTipPinfu =>
+      'Ici, 6–7 attend un 5 ou un 8. Une paire de dragons empêcherait le pinfu malgré cette attente bilatérale.';
+
+  @override
+  String get yakuTipYakuhai =>
+      'Une paire ne suffit pas. Un brelan de votre vent de siège compte double si c’est aussi le vent du tour.';
+
+  @override
+  String get yakuTipIipeiko =>
+      'Les deux suites doivent avoir les mêmes numéros et la même famille. Un chi annule cet avantage.';
+
+  @override
+  String get yakuRuleChanta =>
+      'Chaque groupe et la paire doivent contenir un 1, un 9 ou un honneur. Il faut au moins une suite et un honneur.';
+
+  @override
+  String get yakuTipChanta =>
+      'Seules les suites 123 et 789 conviennent. Sans honneurs, pensez au junchan.';
+
+  @override
+  String get yakuTipHonitsu =>
+      'Gardez les dragons et vents utiles. Sans aucun honneur, vérifiez si vous avez un chinitsu.';
+
+  @override
+  String get yakuTipChitoitsu =>
+      'Quatre tuiles identiques ne forment pas deux paires. Cherchez sept types de tuiles distincts.';
+
+  @override
+  String get yakuTipToitoi =>
+      'Imaginez un ron sur le 6. Il complète le brelan, mais celui-ci ne compte pas comme caché.';
+
+  @override
+  String get yakuTipSanshoku =>
+      'Cherchez les trois mêmes numéros dans chaque famille. Ouvrir la main coûte un han.';
+
+  @override
+  String get yakuTipIkkitsukan =>
+      'Les neuf valeurs ne suffisent pas. Il faut pouvoir former 123, 456 et 789.';
+
+  @override
+  String get yakuTipChinitsu =>
+      'Un seul vent ou dragon change le yaku. Triez par numéro pour repérer les attentes multiples.';
+
+  @override
+  String get yakuRuleMenzenTsumo =>
+      'Piochez vous-même la tuile gagnante avec une main fermée.';
+
+  @override
+  String get yakuTipMenzenTsumo =>
+      'Un kan caché garde la main fermée, contrairement à un chi, un pon ou un kan ouvert.';
+
+  @override
+  String get yakuRuleIppatsu =>
+      'Gagnez après le riichi au plus tard à votre prochaine pioche, sans interruption par un chi, un pon ou un kan.';
+
+  @override
+  String get yakuTipIppatsu =>
+      'C’est un bonus de rapidité. Une attente large vous donne plus de chances de gagner dans ce délai.';
+
+  @override
+  String get yakuRuleHaitei =>
+      'Gagnez en piochant la dernière tuile du mur vivant, hors tuile de remplacement après un kan.';
+
+  @override
+  String get yakuTipHaitei =>
+      'Si ce joueur défausse une tuile et que vous gagnez par ron, c’est un houtei.';
+
+  @override
+  String get yakuRuleHoutei =>
+      'Gagnez par ron sur la défausse qui suit la dernière pioche du mur vivant.';
+
+  @override
+  String get yakuTipHoutei =>
+      'Seule la dernière défausse compte. Le furiten empêche toujours de gagner par ron.';
+
+  @override
+  String get yakuRuleRinshanKaihou =>
+      'Gagnez sur la tuile de remplacement piochée après avoir déclaré un kan.';
+
+  @override
+  String get yakuTipRinshanKaihou =>
+      'Les quatre 1 forment un kan. La pioche de remplacement explique la tuile en plus dans la main complète.';
+
+  @override
+  String get yakuRuleChankan =>
+      'Gagnez par ron quand un adversaire tente de transformer un pon en kan avec votre tuile gagnante.';
+
+  @override
+  String get yakuTipChankan =>
+      'Ici, l’adversaire ajoute le 5 à son pon. Prenez-le pour compléter 4–6 avant la formation du kan.';
+
+  @override
+  String get yakuRuleDoubleRiichi =>
+      'Déclarez riichi dès votre première défausse, avant tout chi, pon ou kan.';
+
+  @override
+  String get yakuTipDoubleRiichi =>
+      'Comptez deux han à la place du riichi normal, sans ajouter un han supplémentaire.';
+
+  @override
+  String get yakuRuleSanshokuDoukou =>
+      'Formez un brelan ou un carré de même numéro dans chacune des trois familles.';
+
+  @override
+  String get yakuTipSanshokuDoukou =>
+      'Comparez les trois brelans de 3. Trois suites identiques dans les trois familles donneraient sanshoku doujun.';
+
+  @override
+  String get yakuRuleSanKantsu =>
+      'Déclarez trois kan dans une même main gagnante. Les kan ouverts et cachés comptent.';
+
+  @override
+  String get yakuTipSanKantsu =>
+      'Un kan utilise quatre tuiles, mais ne forme qu’un groupe. Cet exemple complet contient 17 tuiles.';
+
+  @override
+  String get yakuRuleSanAnkou =>
+      'Formez trois brelans ou kan cachés. Le quatrième groupe peut être ouvert.';
+
+  @override
+  String get yakuTipSanAnkou =>
+      'Ici, un ron sur le 6 complète une suite. Les trois brelans restent donc cachés.';
+
+  @override
+  String get yakuRuleShousangen =>
+      'Formez deux brelans ou carrés de dragons différents et une paire du troisième dragon.';
+
+  @override
+  String get yakuTipShousangen =>
+      'Chaque brelan ou carré de dragons ajoute un yakuhai. Trois groupes de dragons donneraient plutôt daisangen.';
+
+  @override
+  String get yakuRuleHonroutou =>
+      'N’utilisez que des 1, des 9 et des honneurs, avec au moins une terminale et un honneur. Aucune suite n’est possible.';
+
+  @override
+  String get yakuTipHonroutou =>
+      'Vous pouvez viser des brelans ou sept paires distinctes. Ici, un ron complète le brelan de dragons blancs.';
+
+  @override
+  String get yakuRuleJunchan =>
+      'Chaque groupe et la paire contiennent un 1 ou un 9. Il faut au moins une suite et aucun honneur.';
+
+  @override
+  String get yakuTipJunchan =>
+      'Une paire de vents empêche le junchan. Choisissez une paire de 1 ou de 9.';
+
+  @override
+  String get yakuRuleRyanpeikou =>
+      'Dans une main fermée, formez deux paires de suites identiques et une paire de tuiles.';
+
+  @override
+  String get yakuTipRyanpeikou =>
+      'Repérez les deux suites en double. N’ajoutez ni iipeikou ni sept paires.';
+
+  @override
+  String get yakuRuleKokushiMusou =>
+      'Réunissez les 1 et 9 de chaque famille, les quatre vents et les trois dragons, puis doublez une de ces tuiles.';
+
+  @override
+  String get yakuTipKokushiMusou =>
+      'Les treize types sont déjà présents. Chacun peut former la paire.';
+
+  @override
+  String get yakuRuleDaisangen =>
+      'Formez un brelan ou un carré de chaque dragon : blanc, vert et rouge.';
+
+  @override
+  String get yakuTipDaisangen =>
+      'Si le troisième dragon ne forme qu’une paire, vérifiez plutôt le shousangen.';
+
+  @override
+  String get yakuRuleShousuushi =>
+      'Formez trois brelans ou carrés de vents différents et une paire du quatrième vent.';
+
+  @override
+  String get yakuTipShousuushi =>
+      'La paire est ici le Nord. Le quatrième groupe peut être une suite numérotée.';
+
+  @override
+  String get yakuRuleDaisuushi =>
+      'Formez un brelan ou un carré de chacun des quatre vents. Toute autre tuile peut former la paire.';
+
+  @override
+  String get yakuTipDaisuushi =>
+      'Ce guide compte les quatre grands vents comme double yakuman. Certains règlements, dont celui du WRC, en comptent un seul.';
+
+  @override
+  String get yakuRuleTsuuiisou =>
+      'Composez toute la main avec des vents et des dragons, sans tuile numérotée.';
+
+  @override
+  String get yakuTipTsuuiisou =>
+      'Sept paires d’honneurs distinctes conviennent aussi : une de chaque vent et de chaque dragon.';
+
+  @override
+  String get yakuRuleRyuuiisou =>
+      'Utilisez uniquement les tuiles vertes : 2, 3, 4, 6 et 8 de bambous et le dragon vert.';
+
+  @override
+  String get yakuTipRyuuiisou =>
+      'Seule la suite 234 de bambous est possible. Le dragon vert est permis, mais pas obligatoire.';
+
+  @override
+  String get yakuRuleChinroutou =>
+      'Utilisez uniquement des 1 et des 9. Formez quatre brelans ou carrés et une paire.';
+
+  @override
+  String get yakuTipChinroutou =>
+      'Il n’existe que six terminales différentes. Impossible de former sept paires distinctes avec elles.';
+
+  @override
+  String get yakuRuleChuurenPoutou =>
+      'Dans une seule famille, réunissez 1112345678999 et une tuile de plus de cette famille. Gardez la main fermée, sans kan.';
+
+  @override
+  String get yakuTipChuurenPoutou =>
+      'Avec ces treize tuiles, chaque valeur de la famille permet de gagner. D’autres attentes donnent aussi les neuf portes.';
+
+  @override
+  String get yakuRuleSuuKantsu =>
+      'Déclarez vous-même les quatre kan et complétez la main avec une paire.';
+
+  @override
+  String get yakuTipSuuKantsu =>
+      'Chaque kan ajoute une tuile. La main complète en contient 18 au lieu de 14.';
+
+  @override
+  String get yakuRuleTenhou =>
+      'En tant que donneur, gagnez directement avec vos quatorze tuiles initiales, avant tout kan.';
+
+  @override
+  String get yakuTipTenhou =>
+      'Il n’y a ni défausse ni pioche à ajouter. La main de départ est déjà complète.';
+
+  @override
+  String get yakuRuleChiihou =>
+      'Sans être donneur, gagnez à votre première pioche avant tout chi, pon ou kan.';
+
+  @override
+  String get yakuTipChiihou =>
+      'Votre première pioche doit compléter la main. Un ron sur la défausse d’un adversaire ne compte pas.';
+
+  @override
+  String get yakuRuleSuuAnkou =>
+      'Formez quatre brelans ou kan cachés. Gagnez par pioche ou par ron pour compléter la paire.';
+
+  @override
+  String get yakuTipSuuAnkou =>
+      'Ici, le dragon rouge complète la paire. Le ron convient car les quatre brelans étaient déjà cachés.';
+
+  @override
+  String get yakuRuleNagashiMangan =>
+      'Si la règle est utilisée, atteignez la fin du mur en ne défaussant que des 1, des 9 ou des honneurs, sans qu’aucune de vos défausses ne soit réclamée.';
+
+  @override
+  String get yakuTipNagashiMangan =>
+      'Observez les défausses, pas la main. Ce règlement facultatif de fin de manche n’est pas une main à cinq han. Le WRC ne l’applique pas.';
+
+  @override
+  String get flashcardLoadFailed =>
+      'Impossible de charger les tuiles. Réessayez.';
+
+  @override
+  String get flashcardComplete => 'Série de cartes terminée';
 }

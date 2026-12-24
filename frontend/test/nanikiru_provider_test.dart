@@ -18,6 +18,9 @@ ProviderContainer _nanikiruContainer(List<TileModel> tiles) {
     tileRepositoryProvider.overrideWithValue(StubTileRepo(tiles)),
   ]);
   addTearDown(container.dispose);
+  // 与真实页面一样保持订阅，避免题库异步加载时自动释放。
+  final sub = container.listen(nanikiruProvider, (_, __) {});
+  addTearDown(sub.close);
   return container;
 }
 
@@ -48,6 +51,15 @@ void main() {
 
   /// NanikiruNotifier 核心逻辑测试组：覆盖题目生成、倒计时、选牌交互、正确/错误判定
   group('NanikiruNotifier', () {
+    test('读取牌库期间关闭页面不再访问已释放的 Provider', () async {
+      final container = ProviderContainer(overrides: [
+        tileRepositoryProvider.overrideWithValue(StubTileRepo(tiles)),
+      ]);
+      final loading = container.read(nanikiruProvider.notifier).initPuzzle();
+      container.dispose();
+      await expectLater(loading, completes);
+    });
+
     test('unknown reviewItemId is rejected instead of loading a random puzzle',
         () async {
       final container = _nanikiruContainer(tiles);
@@ -98,6 +110,8 @@ void main() {
         ),
       ]);
       addTearDown(container.dispose);
+      final sub = container.listen(nanikiruProvider, (_, __) {});
+      addTearDown(sub.close);
 
       final notifier = container.read(nanikiruProvider.notifier);
       await notifier.initPuzzle(reviewItemId: reviewItemId);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tilezhan/core/providers/tile_data_provider.dart';
 import 'package:tilezhan/features/hand_analyzer/data/hand_analysis_history_store.dart';
+import 'package:tilezhan/features/hand_analyzer/domain/hand_analysis_history.dart';
 import 'package:tilezhan/features/hand_analyzer/presentation/hand_analyzer_screen.dart';
 import 'package:tilezhan/l10n/generated/app_localizations.dart';
 import 'package:tilezhan/shared/models/tile_model.dart';
@@ -136,7 +137,45 @@ Future<void> _analyze(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+class _FailOnceHistoryStore extends InMemoryHandAnalysisHistoryStore {
+  bool fail = true;
+
+  @override
+  Future<void> write(HandAnalysisHistory history) async {
+    if (fail) {
+      fail = false;
+      throw StateError('模拟写入失败');
+    }
+    await super.write(history);
+  }
+}
+
 void main() {
+  testWidgets('记录失败不显示已保存，下一次可以重试', (tester) async {
+    final store = _FailOnceHistoryStore();
+    await _pumpScreen(
+      tester,
+      initialTileIds: _thirteenTileHand,
+      historyStore: store,
+    );
+    await _analyze(tester);
+    final save = find.byKey(const ValueKey('hand-analyzer-save'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(store.read().records, isEmpty);
+    expect(find.text('Saved to recent analyses.'), findsNothing);
+    expect(find.text('Couldn’t save changes. Please try again.'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(store.read().records, hasLength(1));
+    expect(find.text('Saved to recent analyses.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('13 tiles show exact shanten, shape breakdown, and improving draws',
       (tester) async {
     await _pumpScreen(

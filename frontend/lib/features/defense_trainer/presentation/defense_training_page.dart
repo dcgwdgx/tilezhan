@@ -147,6 +147,9 @@ class _DefenseTrainingPageState extends ConsumerState<DefenseTrainingPage> {
 
   Future<void> _finish({required bool completed}) async {
     if (!await _flushAcceptedProgress() || !mounted) return;
+    if (completed && widget.reviewQuestionId == null) {
+      AudioService.playComplete();
+    }
     _leaveScreen(
       completed && widget.reviewQuestionId != null ? true : null,
     );

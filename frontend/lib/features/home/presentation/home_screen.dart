@@ -1,8 +1,5 @@
-/// 首页 — 体力/每日挑战/快捷入口
-///
-/// 展示玩家体力状态、段位徽章、每日挑战卡片、快捷功能网格，以及底部导航栏。
-/// 体力通过 [heartServiceProvider] 读取，每日挑战剩余次数通过
-/// [dailyChallengeRemainingProvider] 读取，快捷入口通过 GridView 布局十二宫格。
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,14 +11,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../training_plan/presentation/today_training_card.dart';
 import '../../training_plan/data/training_plan_store.dart';
 
-/// 首页主屏幕，展示体力、段位、每日挑战和快捷入口。
-///
-/// 包含以下区域：
-/// - 顶栏：体力心数 & 会员徽章
-/// - 段位卡片：称号、等级、ELO 分数
-/// - 每日挑战：剩余免费次数 & 开始按钮
-/// - 快捷入口：十二宫格导航（闪卡、何切、防守、役种、分析、收藏、错题等）
-/// - 底部导航：首页 / 牌 / 役 / 回顾
+/// 首页展示当日计划、训练入口及底部快捷导航。
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -31,8 +21,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
-  // 当前激活的底部导航标签索引 (0=首页, 1=牌, 2=役, 3=回顾)
-  int _activeTab = 0;
+  final _scroll = ScrollController();
+  Timer? _midnight;
 
   @override
   void initState() {
@@ -49,10 +39,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void _refreshDailyPlan() {
     if (!mounted) return;
     ref.read(dailyTrainingPlanProvider.notifier).refreshForToday();
+    // 已完成计划的主按钮不可点；前台跨日时也要主动切换到新计划。
+    _midnight?.cancel();
+    final now = ref.read(trainingPlanClockProvider)().toLocal();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(tomorrow.difference(now), _refreshDailyPlan);
   }
 
   @override
   void dispose() {
+    _midnight?.cancel();
+    _scroll.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -64,6 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       backgroundColor: AppColors.jadeDeep,
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scroll,
           child: Column(
             children: [
               // ① 顶栏：体力心数 & 会员徽章
@@ -115,15 +113,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Row(
         children: [
-          Text(
+          Expanded(child: Text(
             l10n.appTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppColors.jadeWhite,
               fontSize: 20,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.4,
             ),
-          ),
+          )),
           if (hearts != null) ...[
             const SizedBox(width: 12),
             Semantics(
@@ -156,7 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
             ),
           ],
-          const Spacer(),
+          const SizedBox(width: 8),
           if (availability.salesEnabled)
             Semantics(
               button: true,
@@ -199,12 +199,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  // 构建三列快捷入口：闪卡/何切/防守/役种/分析/收藏/错题/牌浏览/个人/会员/段位/设置
-  // 每个格子 = GestureDetector 包裹图标 + 文字标签，点击通过 go_router 跳转
   Widget _buildQuickGrid() {
     final l10n = AppLocalizations.of(context)!;
     final availability = ref.watch(commerceAvailabilityProvider);
-    // 十二宫格数据源：(图标, 标签, 路由路径)
     final items = [
       ('🃏', l10n.homeFlashcards, '/flashcard'),
       ('⚔️', l10n.homeNanikiru, '/nanikiru'),
@@ -219,120 +216,128 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ('🏆', l10n.homeRank, '/leaderboard'),
       ('⚙️', l10n.homeSettings, '/settings'),
     ];
+    final labelHeight = MediaQuery.textScalerOf(context).scale(12);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 1.2,
-        children: items.map((item) {
-          // item.$1=图标, item.$2=标签, item.$3=路由
-          return Semantics(
-            button: true,
-            label: item.$2,
-            excludeSemantics: true,
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                onTap: () => context.push(item.$3),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.jadeCard,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth < 300 || labelHeight > 15 ? 2 : 3;
+          return GridView.count(
+            crossAxisCount: columns,
+            shrinkWrap: true,
+            primary: false,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            mainAxisExtent: 60 + labelHeight * 2.6,
+            children: [
+              for (final (icon, label, path) in items)
+                Material(
+                  color: AppColors.jadeCard,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: () => context.push(path),
                     borderRadius: BorderRadius.circular(14),
-                    border:
-                        Border.all(color: AppColors.jadeHover.withOpacity(0.5)),
-                    // 底部阴影 → 卡片浮起感
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2))
-                    ],
-                  ),
-                  // 垂直居中：上方 emoji 图标 + 下方文字标签
-                  child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(item.$1, style: const TextStyle(fontSize: 30)),
-                        const SizedBox(height: 4),
-                        // 单行省略，防止过长文本溢出
-                        Text(item.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11,
+                    child: Semantics(
+                      button: true,
+                      label: label,
+                      excludeSemantics: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(icon,
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(fontSize: 28)),
+                            const SizedBox(height: 5),
+                            Text(
+                              label,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                height: 1.25,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.jadeWhite)),
-                      ]),
+                                color: AppColors.jadeWhite,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
           );
-        }).toList(),
+        },
       ),
     );
   }
 
-  // 构建底部导航栏：4 个标签 (首页/牌/役/回顾)，激活态图标放大 + 标签金色高亮
-  // 导航状态由本地 _activeTab 驱动，路由通过 go_router 跳转
   Widget _buildBottomTabBar() {
     final l10n = AppLocalizations.of(context)!;
-    // 底部标签数据源：(图标, 标签文本, 索引, 路由路径)
     final tabs = [
-      ('🏠', l10n.navHome, 0, '/'),
-      ('🀄', l10n.navTiles, 1, '/tiles'),
-      ('📚', l10n.navYaku, 2, '/collection'),
-      ('👻', l10n.navReview, 3, '/graveyard'),
+      (Icons.home_rounded, l10n.navHome, '/'),
+      (Icons.grid_view_rounded, l10n.navTiles, '/tiles'),
+      (Icons.menu_book_rounded, l10n.navYaku, '/collection'),
+      (Icons.history_rounded, l10n.navReview, '/graveyard'),
     ];
-    return Container(
-      height: 72,
-      decoration: const BoxDecoration(
-        color: Color(0xFF0A2818),
-        border: Border(top: BorderSide(color: Color(0xFF1A4A30), width: 0.5)),
-        boxShadow: [
-          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, -2))
-        ],
-      ),
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: tabs.map((t) {
-          final active = _activeTab == t.$3;
-          return GestureDetector(
-            onTap: () {
-              // 更新本地激活索引 → 触发弹性动画 & 颜色切换
-              setState(() => _activeTab = t.$3);
-              // go_router 跳转到目标路由
-              context.push(t.$4);
-            },
-            // 弹性缩放动画：激活标签放大至 1.15x，非激活恢复 1.0x，300ms elasticOut
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 1.0, end: active ? 1.15 : 1.0),
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.elasticOut,
-              builder: (_, s, __) => Transform.scale(
-                scale: s,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(t.$1, style: TextStyle(fontSize: active ? 22 : 20)),
-                  const SizedBox(height: 2),
-                  Text(t.$2,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: active
-                            ? AppColors.neonGold
-                            : AppColors.jadeWhiteMuted,
-                      )),
-                ]),
+    return Material(
+      color: const Color(0xFF0A2818),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (final (icon, label, path) in tabs)
+              Expanded(
+                child: Semantics(
+                  selected: path == '/',
+                  button: true,
+                  child: InkWell(
+                    key: ValueKey('home-nav-$path'),
+                    onTap: () {
+                      if (path == '/') {
+                        _scroll.animateTo(
+                          0,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        );
+                      } else {
+                        context.push(path);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, color: path == '/'
+                              ? AppColors.neonGold
+                              : AppColors.jadeWhiteDim),
+                          const SizedBox(height: 3),
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: path == '/'
+                                  ? AppColors.neonGold
+                                  : AppColors.jadeWhiteDim,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          );
-        }).toList(),
+          ],
+        ),
       ),
     );
   }
