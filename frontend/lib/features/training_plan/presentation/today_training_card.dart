@@ -100,13 +100,15 @@ class TodayTrainingCard extends ConsumerWidget {
     ref.invalidate(trainingPlanBootstrapProvider);
   }
 
-  void _openCurrentTask(BuildContext context, WidgetRef ref) {
-    // The app may remain open on Home across local midnight. Refresh at the
-    // actual tap boundary and route from the new plan instead of a stale CTA
-    // closure captured by yesterday's build.
+  void _openTask(BuildContext context, WidgetRef ref, {String? id}) {
     ref.read(dailyTrainingPlanProvider.notifier).refreshForToday();
-    final currentTask = ref.read(dailyTrainingPlanProvider)?.nextTask;
-    if (currentTask != null) context.push(_routeFor(currentTask));
+    final plan = ref.read(dailyTrainingPlanProvider);
+    if (plan == null) return;
+    // 跨日后旧任务可能已不存在，按最新计划查找，不沿用旧目标。
+    final task = id == null
+        ? plan.nextTask
+        : plan.tasks.where((task) => task.id == id).firstOrNull;
+    if (task != null && !task.isComplete) context.push(_routeFor(task));
   }
 
   Widget _buildPlan(
@@ -151,27 +153,19 @@ class TodayTrainingCard extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                label: progressLabel,
-                value: progressLabel,
-                child: ExcludeSemantics(
-                  child: TzProgressBar(value: plan.progress, height: 6),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              progressLabel,
-              style: const TextStyle(
-                color: AppColors.jadeWhiteDim,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        // 进度文字会随系统字号和语言变长，独占一行，进度条保留完整宽度。
+        Text(
+          progressLabel,
+          textAlign: TextAlign.end,
+          style: const TextStyle(
+            color: AppColors.jadeWhiteDim,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        ExcludeSemantics(
+          child: TzProgressBar(value: plan.progress, height: 6),
         ),
         const SizedBox(height: 14),
         for (final task in plan.tasks) ...[
@@ -186,6 +180,9 @@ class TodayTrainingCard extends ConsumerWidget {
             ),
             complete: task.isComplete,
             active: identical(task, nextTask),
+            onTap: task.isComplete
+                ? null
+                : () => _openTask(context, ref, id: task.id),
           ),
           if (task != plan.tasks.last) const SizedBox(height: 8),
         ],
@@ -197,7 +194,7 @@ class TodayTrainingCard extends ConsumerWidget {
               plan.isComplete ? Icons.check_rounded : Icons.play_arrow_rounded,
           style: TzButtonStyle.gold,
           onPressed:
-              nextTask == null ? null : () => _openCurrentTask(context, ref),
+              nextTask == null ? null : () => _openTask(context, ref),
         ),
       ],
     );
@@ -351,7 +348,7 @@ class _Header extends StatelessWidget {
         ),
         if (trailing != null) ...[
           const SizedBox(width: 10),
-          trailing!,
+          Flexible(child: trailing!),
         ],
       ],
     );
@@ -367,6 +364,7 @@ class _TaskRow extends StatelessWidget {
     required this.progressLabel,
     required this.complete,
     required this.active,
+    required this.onTap,
   });
 
   final IconData icon;
@@ -375,6 +373,7 @@ class _TaskRow extends StatelessWidget {
   final String progressLabel;
   final bool complete;
   final bool active;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -384,67 +383,78 @@ class _TaskRow extends StatelessWidget {
             ? AppColors.neonGold
             : AppColors.jadeWhiteMuted;
     return Semantics(
+      button: true,
+      enabled: onTap != null,
+      excludeSemantics: true,
+      onTap: onTap,
       label: '$title, $subtitle',
       value: progressLabel,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: active
-              ? AppColors.neonGold.withOpacity(0.08)
-              : AppColors.jadeDeep.withOpacity(0.36),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(
-            color: active
-                ? AppColors.neonGold.withOpacity(0.32)
-                : AppColors.jadeHover.withOpacity(0.5),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: active
+                  ? AppColors.neonGold.withOpacity(0.08)
+                  : AppColors.jadeDeep.withOpacity(0.36),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: active
+                    ? AppColors.neonGold.withOpacity(0.32)
+                    : AppColors.jadeHover.withOpacity(0.5),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  complete ? Icons.check_circle_rounded : icon,
+                  color: accent,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.jadeWhite,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.jadeWhiteDim,
+                          fontSize: 11,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  progressLabel,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              complete ? Icons.check_circle_rounded : icon,
-              color: accent,
-              size: 22,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.jadeWhite,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.jadeWhiteMuted,
-                      fontSize: 10,
-                      height: 1.25,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              progressLabel,
-              style: TextStyle(
-                color: accent,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
         ),
       ),
     );

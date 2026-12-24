@@ -147,6 +147,7 @@ const staticYakuQuizQuestions = <YakuQuizQuestion>[
   ),
   YakuQuizQuestion(
     id: 'yaku.han.honitsu.open.v1',
+    referenceId: 'honitsu',
     kind: YakuQuizQuestionKind.closedOpenHan,
     promptKey: YakuQuizCopyKey.promptHonitsuOpenHan,
     explanationKey: YakuQuizCopyKey.explanationHonitsuOpenHan,
@@ -160,6 +161,7 @@ const staticYakuQuizQuestions = <YakuQuizQuestion>[
   ),
   YakuQuizQuestion(
     id: 'yaku.han.chinitsu.open.v1',
+    referenceId: 'chinitsu',
     kind: YakuQuizQuestionKind.closedOpenHan,
     promptKey: YakuQuizCopyKey.promptChinitsuOpenHan,
     explanationKey: YakuQuizCopyKey.explanationChinitsuOpenHan,
@@ -173,6 +175,7 @@ const staticYakuQuizQuestions = <YakuQuizQuestion>[
   ),
   YakuQuizQuestion(
     id: 'yaku.han.sanshoku.open.v1',
+    referenceId: 'sanshoku',
     kind: YakuQuizQuestionKind.closedOpenHan,
     promptKey: YakuQuizCopyKey.promptSanshokuOpenHan,
     explanationKey: YakuQuizCopyKey.explanationSanshokuOpenHan,
@@ -186,6 +189,7 @@ const staticYakuQuizQuestions = <YakuQuizQuestion>[
   ),
   YakuQuizQuestion(
     id: 'yaku.han.junchan.closed.v1',
+    referenceId: 'junchan',
     kind: YakuQuizQuestionKind.closedOpenHan,
     promptKey: YakuQuizCopyKey.promptJunchanClosedHan,
     explanationKey: YakuQuizCopyKey.explanationJunchanClosedHan,
@@ -210,6 +214,7 @@ const staticYakuQuizQuestions = <YakuQuizQuestion>[
   ),
   YakuQuizQuestion(
     id: 'yaku.rule.pinfu_requires_closed.v1',
+    referenceId: 'pinfu',
     kind: YakuQuizQuestionKind.ruleJudgement,
     promptKey: YakuQuizCopyKey.promptPinfuClosedOnly,
     explanationKey: YakuQuizCopyKey.explanationPinfuClosedOnly,
@@ -221,6 +226,7 @@ const staticYakuQuizQuestions = <YakuQuizQuestion>[
   ),
   YakuQuizQuestion(
     id: 'yaku.rule.tanyao_excludes_honors.v1',
+    referenceId: 'tanyao',
     kind: YakuQuizQuestionKind.ruleJudgement,
     promptKey: YakuQuizCopyKey.promptTanyaoAllowsHonors,
     explanationKey: YakuQuizCopyKey.explanationTanyaoAllowsHonors,

@@ -1524,4 +1524,383 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get yakuQuizExplanationTanyaoAllowsHonors =>
       'No. Tanyao allows only numbered tiles 2–8, so honors and terminals are excluded.';
+
+  @override
+  String get yakuSearch => 'Search yaku';
+
+  @override
+  String get yakuOpenAllowed => 'Open hand allowed';
+
+  @override
+  String get yakuReset => 'Reset filters';
+
+  @override
+  String get yakuNoResults =>
+      'No matches. Try another name or reset the filters.';
+
+  @override
+  String get yakuNoFavorites => 'Tap the star next to a yaku to save it here.';
+
+  @override
+  String yakuAddFavorite(String name) {
+    return 'Add $name to favorites';
+  }
+
+  @override
+  String yakuRemoveFavorite(String name) {
+    return 'Remove $name from favorites';
+  }
+
+  @override
+  String get yakuMangan => 'Mangan';
+
+  @override
+  String get yakuDoubleYakuman => 'Double Yakuman';
+
+  @override
+  String get yakuConditions => 'Conditions';
+
+  @override
+  String get yakuExample => 'Example';
+
+  @override
+  String get yakuCombinations => 'Common Combinations';
+
+  @override
+  String get yakuTip => 'Pro Tip';
+
+  @override
+  String get yakuBackToQuiz => 'Back to question';
+
+  @override
+  String get graveyardBySuit => 'Flashcard error rate by suit';
+
+  @override
+  String get graveyardNoStats =>
+      'Practice with flashcards to see your error rates here.';
+
+  @override
+  String get suitWinds => 'Winds';
+
+  @override
+  String get suitDragons => 'Dragons';
+
+  @override
+  String get reviewTargetReached => 'Today’s review target is complete.';
+
+  @override
+  String get settingsEffects => 'Sound effects';
+
+  @override
+  String get settingsVoice => 'Tile pronunciation';
+
+  @override
+  String get settingsHaptics => 'Haptic feedback';
+
+  @override
+  String get settingsAudioSaveError =>
+      'This setting applies now but couldn’t be saved for next time.';
+
+  @override
+  String get tileReplay => 'Hear again';
+
+  @override
+  String get handAnalyzerHistorySaveError =>
+      'Couldn’t save changes. Please try again.';
+
+  @override
+  String get yakuExampleAnalyze => 'Analyze the 13 tiles';
+
+  @override
+  String get yakuExampleWin => 'Winning tile';
+
+  @override
+  String get yakuExampleRiver => 'Example discards';
+
+  @override
+  String get yakuCombosNote =>
+      'Other ways to combine this yaku. Han totals count only the listed yaku in a closed hand.';
+
+  @override
+  String get yakuExampleHint =>
+      'Try other winning tiles in the analyzer. It checks hand shape, not yaku or points.';
+
+  @override
+  String get yakuFavoriteSaveError =>
+      'Favorites changed for this session only.';
+
+  @override
+  String get yakuTipRiichi =>
+      'After declaring, keep the hand closed and discard what you draw unless you win or can legally declare a concealed kan.';
+
+  @override
+  String get yakuTipTanyao =>
+      'Check the pair too. Even a single pair of ones rules out Tanyao.';
+
+  @override
+  String get yakuTipPinfu =>
+      'Here 6–7 can take a 5 or 8. A dragon pair would spoil Pinfu even with this two-sided wait.';
+
+  @override
+  String get yakuTipYakuhai =>
+      'A pair is not enough. A triplet of your seat wind counts twice if it is also the round wind.';
+
+  @override
+  String get yakuTipIipeiko =>
+      'Match both suit and numbers. Calling one of the two sequences opens the hand and loses Iipeikou.';
+
+  @override
+  String get yakuRuleChanta =>
+      'Every group and the pair must include a 1, a 9 or an honor. Include at least one sequence and one honor.';
+
+  @override
+  String get yakuTipChanta =>
+      'Only 123 and 789 work as sequences. Without honors, check for Junchan instead.';
+
+  @override
+  String get yakuTipHonitsu =>
+      'Keep useful dragons and winds. With no honors left, check for Chinitsu instead.';
+
+  @override
+  String get yakuTipChitoitsu =>
+      'Four copies of a tile never count as two pairs. Look for seven different tile types.';
+
+  @override
+  String get yakuTipToitoi =>
+      'Imagine winning by ron on the 6 here. It completes a triplet but does not make it concealed.';
+
+  @override
+  String get yakuTipSanshoku =>
+      'Look for the same three numbers in each suit. Opening the hand costs one han.';
+
+  @override
+  String get yakuTipIkkitsukan =>
+      'Seeing all nine ranks is not enough. You must be able to split them into 123, 456 and 789.';
+
+  @override
+  String get yakuTipChinitsu =>
+      'One wind or dragon changes the flush. Sort by number to see overlapping waits.';
+
+  @override
+  String get yakuRuleMenzenTsumo =>
+      'Draw the winning tile yourself with a closed hand.';
+
+  @override
+  String get yakuTipMenzenTsumo =>
+      'A concealed kan keeps your hand closed. A chi, pon or open kan does not.';
+
+  @override
+  String get yakuRuleIppatsu =>
+      'Win after declaring riichi and no later than your next draw. No chi, pon or kan may interrupt that interval.';
+
+  @override
+  String get yakuTipIppatsu =>
+      'This is a timing bonus. A good wait gives you more ways to win in the short window.';
+
+  @override
+  String get yakuRuleHaitei =>
+      'Win by drawing the last tile of the live wall, not a kan replacement tile.';
+
+  @override
+  String get yakuTipHaitei =>
+      'If the player discards instead and you win by ron, the yaku is Houtei.';
+
+  @override
+  String get yakuRuleHoutei =>
+      'Win by ron on the discard made after the last draw from the live wall.';
+
+  @override
+  String get yakuTipHoutei =>
+      'The discard must be the final one. Furiten still prevents a ron win.';
+
+  @override
+  String get yakuRuleRinshanKaihou =>
+      'Win on the replacement tile you draw after declaring a kan.';
+
+  @override
+  String get yakuTipRinshanKaihou =>
+      'The four ones form a kan. Its replacement draw explains the extra tile in this completed hand.';
+
+  @override
+  String get yakuRuleChankan =>
+      'Win by ron when an opponent tries to add the winning tile to an exposed triplet to make a kan.';
+
+  @override
+  String get yakuTipChankan =>
+      'Here the opponent adds the 5 to a pon. You use it between 4 and 6 before the kan is completed.';
+
+  @override
+  String get yakuRuleDoubleRiichi =>
+      'Declare riichi on your first discard before any chi, pon or kan.';
+
+  @override
+  String get yakuTipDoubleRiichi =>
+      'Score two han in place of ordinary riichi. Do not add another han for riichi.';
+
+  @override
+  String get yakuRuleSanshokuDoukou =>
+      'Make a triplet or quad of the same number in each of the three suits.';
+
+  @override
+  String get yakuTipSanshokuDoukou =>
+      'Compare the three sets of threes here. Three matching sequences would be Sanshoku Doujun.';
+
+  @override
+  String get yakuRuleSanKantsu =>
+      'Declare three kans in one winning hand. Open and concealed kans both count.';
+
+  @override
+  String get yakuTipSanKantsu =>
+      'A kan uses four physical tiles but fills one group. This completed example has 17 tiles.';
+
+  @override
+  String get yakuRuleSanAnkou =>
+      'Make three concealed triplets or concealed kans. The fourth group may be open.';
+
+  @override
+  String get yakuTipSanAnkou =>
+      'Ron on 6 completes a sequence here, so all three triplets remain concealed.';
+
+  @override
+  String get yakuRuleShousangen =>
+      'Use two different dragons as triplets or quads and the third dragon as the pair.';
+
+  @override
+  String get yakuTipShousangen =>
+      'Each dragon set also earns one Yakuhai. Three dragon sets would instead give Daisangen.';
+
+  @override
+  String get yakuRuleHonroutou =>
+      'Use only 1s, 9s and honors, with at least one terminal and one honor. No sequences are possible.';
+
+  @override
+  String get yakuTipHonroutou =>
+      'The hand can be all triplets or seven distinct pairs. The example uses ron to finish the white dragon triplet.';
+
+  @override
+  String get yakuRuleJunchan =>
+      'Every group and the pair must contain a 1 or 9. Include at least one sequence and no honors.';
+
+  @override
+  String get yakuTipJunchan =>
+      'A pair of winds breaks Junchan. Replace it with a pair of ones or nines.';
+
+  @override
+  String get yakuRuleRyanpeikou =>
+      'In a closed hand, form two pairs of identical sequences plus a pair of tiles.';
+
+  @override
+  String get yakuTipRyanpeikou =>
+      'Read the four sequences as two matching pairs. Do not also count Iipeikou or Seven Pairs.';
+
+  @override
+  String get yakuRuleKokushiMusou =>
+      'Collect the 1 and 9 of each suit, all four winds and all three dragons, plus a duplicate of any one of them.';
+
+  @override
+  String get yakuTipKokushiMusou =>
+      'All thirteen types are present here. Any one of them can become the pair.';
+
+  @override
+  String get yakuRuleDaisangen =>
+      'Make a triplet or quad of each dragon: white, green and red.';
+
+  @override
+  String get yakuTipDaisangen =>
+      'If the third dragon is only a pair, look for Shousangen instead.';
+
+  @override
+  String get yakuRuleShousuushi =>
+      'Make three wind triplets or quads and a pair of the remaining wind.';
+
+  @override
+  String get yakuTipShousuushi =>
+      'North is the pair here. The fourth group may be a numbered sequence.';
+
+  @override
+  String get yakuRuleDaisuushi =>
+      'Make a triplet or quad of all four winds. The remaining pair may be any other tile.';
+
+  @override
+  String get yakuTipDaisuushi =>
+      'This guide counts Big Four Winds as double yakuman. Some rules, including WRC, count one yakuman.';
+
+  @override
+  String get yakuRuleTsuuiisou =>
+      'Build the entire hand from winds and dragons. No numbered tiles are allowed.';
+
+  @override
+  String get yakuTipTsuuiisou =>
+      'Seven different honor pairs also work: one pair of each wind and each dragon.';
+
+  @override
+  String get yakuRuleRyuuiisou =>
+      'Use only green tiles: bamboo 2, 3, 4, 6 and 8 and the green dragon.';
+
+  @override
+  String get yakuTipRyuuiisou =>
+      'The only possible sequence is 234 of bamboo. The green dragon is allowed, not required.';
+
+  @override
+  String get yakuRuleChinroutou =>
+      'Use only ones and nines. Form four triplets or quads and a pair.';
+
+  @override
+  String get yakuTipChinroutou =>
+      'There are just six different terminal tiles. Seven distinct pairs cannot be made from them.';
+
+  @override
+  String get yakuRuleChuurenPoutou =>
+      'In one suit, collect 1112345678999 plus one more tile of that suit. Stay closed and declare no kan.';
+
+  @override
+  String get yakuTipChuurenPoutou =>
+      'With the exact thirteen tiles shown, any rank in the suit wins. Other waits can also make Nine Gates.';
+
+  @override
+  String get yakuRuleSuuKantsu =>
+      'Declare all four kans yourself and complete the hand with a pair.';
+
+  @override
+  String get yakuTipSuuKantsu =>
+      'Each kan adds one physical tile. The completed hand has 18 tiles, not 14.';
+
+  @override
+  String get yakuRuleTenhou =>
+      'As dealer, win immediately with the initial fourteen tiles, before declaring a kan.';
+
+  @override
+  String get yakuTipTenhou =>
+      'There is no discard or later winning draw to add to this example. The starting hand is already complete.';
+
+  @override
+  String get yakuRuleChiihou =>
+      'As a non-dealer, win on your first draw before any chi, pon or kan.';
+
+  @override
+  String get yakuTipChiihou =>
+      'The first draw must complete your hand. Winning on someone else’s discard is not Chiihou.';
+
+  @override
+  String get yakuRuleSuuAnkou =>
+      'Make four concealed triplets or concealed kans. Win by self-draw or by ron on the pair.';
+
+  @override
+  String get yakuTipSuuAnkou =>
+      'Here the red dragon completes the pair. Ron works because all four triplets were already concealed.';
+
+  @override
+  String get yakuRuleNagashiMangan =>
+      'If the rules allow it, reach an exhaustive draw having discarded only 1s, 9s or honors, with none of your discards claimed.';
+
+  @override
+  String get yakuTipNagashiMangan =>
+      'Look at the discard row, not the hand. This is an optional draw settlement, not a five-han hand. WRC does not use it.';
+
+  @override
+  String get flashcardLoadFailed =>
+      'Couldn’t load the tiles. Please try again.';
+
+  @override
+  String get flashcardComplete => 'Flashcards complete';
 }

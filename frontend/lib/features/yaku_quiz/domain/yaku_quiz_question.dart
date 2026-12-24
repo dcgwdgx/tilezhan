@@ -94,6 +94,10 @@ class YakuQuizQuestion {
   final YakuQuizCopyKey promptKey;
   final YakuQuizCopyKey explanationKey;
   final YakuQuizAnswer correctAnswer;
+
+  // 番数和规则题的答案不带役种 ID，须由题库显式关联，不能解析版本化题号。
+  final String? referenceId;
+  String? get relatedYakuId => correctAnswer.yakuId ?? referenceId;
   final List<YakuQuizAnswer> options;
 
   const YakuQuizQuestion({
@@ -102,6 +106,7 @@ class YakuQuizQuestion {
     required this.promptKey,
     required this.explanationKey,
     required this.correctAnswer,
+    this.referenceId,
     required this.options,
   });
 }

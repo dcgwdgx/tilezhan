@@ -308,6 +308,30 @@ void main() {
     });
   }
 
+  testWidgets('切后台暂停何切，不自动判错，恢复后按剩余时间继续', (tester) async {
+    final harness = _Harness(srsItems: {_reviewItemId: _reviewItem()});
+    addTearDown(harness.dispose);
+    await _pumpAppRoute(
+      tester,
+      harness.container,
+      '/nanikiru?mode=review&contentId=$_reviewItemId',
+    );
+    final binding = tester.binding;
+    final left = harness.container.read(nanikiruProvider).countdownValue;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(seconds: 12));
+    expect(harness.container.read(nanikiruProvider).countdownValue, left);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(milliseconds: 100));
+    final state = harness.container.read(nanikiruProvider);
+    expect(state.countdownValue, closeTo(left - 0.10, 0.001));
+    expect(state.isFinished, isFalse);
+    _expectNoProgressWrites(harness);
+    await _detachAppRouter(tester);
+  });
+
   for (final mode in const ['daily', 'practice']) {
     testWidgets('contentId forces $mode route into exact review identity',
         (tester) async {

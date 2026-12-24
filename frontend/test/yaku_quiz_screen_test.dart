@@ -12,6 +12,8 @@ import 'package:tilezhan/core/srs/srs_provider.dart';
 import 'package:tilezhan/core/utils/audio_service.dart';
 import 'package:tilezhan/features/training_plan/data/training_plan_store.dart';
 import 'package:tilezhan/features/training_plan/domain/training_plan.dart';
+import 'package:tilezhan/features/yaku_detail/presentation/yaku_detail_screen.dart';
+import 'package:tilezhan/features/yaku_quiz/data/static_yaku_quiz_repository.dart';
 import 'package:tilezhan/features/yaku_quiz/domain/yaku_quiz_provider.dart';
 import 'package:tilezhan/features/yaku_quiz/domain/yaku_quiz_question.dart';
 import 'package:tilezhan/features/yaku_quiz/domain/yaku_quiz_repository.dart';
@@ -132,6 +134,7 @@ class _ControlledPlanNotifier extends DailyTrainingPlanNotifier {
 }
 
 ProviderContainer _createContainer({
+  YakuQuizRepository? repository,
   _RecordingSrsNotifier? srsNotifier,
   _ControlledPlanNotifier? planNotifier,
 }) {
@@ -140,7 +143,7 @@ ProviderContainer _createContainer({
   final container = ProviderContainer(
     overrides: [
       yakuQuizRepositoryProvider.overrideWithValue(
-        _SingleQuestionRepository(),
+        repository ?? _SingleQuestionRepository(),
       ),
       heartServiceProvider.overrideWith((ref) => _FakeHeartService()),
       isPremiumProvider.overrideWithValue(true),
@@ -247,6 +250,46 @@ void main() {
     expect(review!.type, 'yaku');
     expect(review.content?['questionId'], _questionId);
     expect(review.content?['correctAnswer'], false);
+  });
+
+  testWidgets('答题后查阅对应详情，返回不重置题目也不重复计数', (tester) async {
+    const id = 'yaku.rule.pinfu_requires_closed.v1';
+    final plan = _ControlledPlanNotifier([])..failFlush = false;
+    final container = _createContainer(
+      repository: const StaticYakuQuizRepository(),
+      planNotifier: plan,
+    );
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => const YakuQuizScreen(reviewQuestionId: id),
+      ),
+      GoRoute(
+        path: '/yaku/:id',
+        builder: (_, state) => YakuDetailScreen(
+          yakuId: state.pathParameters['id']!,
+          fromQuiz: state.uri.queryParameters['source'] == 'quiz',
+        ),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_localizedRouterApp(container, router));
+    await tester.pumpAndSettle();
+    final guide = find.byKey(const ValueKey('quiz-yaku-reference'));
+    expect(guide, findsNothing);
+    await tester.tap(find.text('False'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(guide);
+    await tester.tap(guide);
+    await tester.pumpAndSettle();
+    expect(find.text('平和'), findsOneWidget);
+    final back = find.text('Back to question');
+    await tester.ensureVisible(back);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(container.read(yakuQuizProvider).currentQuestion!.id, id);
+    expect(container.read(yakuQuizProvider).phase, YakuQuizPhase.revealed);
+    expect(plan.attempts, hasLength(1));
   });
 
   testWidgets('exact review finishes and returns to its source route',

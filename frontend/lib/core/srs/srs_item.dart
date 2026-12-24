@@ -9,7 +9,7 @@
 /// 核心设计：
 /// - **不可变（immutable）**：所有字段为 `final`，修改只能通过 [copyWith] 创建新实例，
 ///   避免副作用导致的状态不一致。
-/// - **优先级排序**：[errorWeight] 计算属性提供跨条目的复习优先级依据——错误率高的条目
+/// - **优先级排序**：[errorWeight] 计算属性提供跨条目的复习优先级依据——错误多且近期连续答对少的条目
 ///   自动获得更高权重，在复习队列中优先展示。
 /// - **SM-2 兼容**：[ef]（Easiness Factor）、[reps]（连续正确次数）、[interval]（间隔天数）
 ///   三个核心字段严格按照 SuperMemo 2 算法规范定义。
@@ -129,6 +129,11 @@ class SrsItem {
   /// 错误越多的条目越"棘手"，越需要频繁复习。
   final int errors;
 
+  /// 只统计有完整分母的闪卡练习。旧数据的 reps 在答错时会清零，
+  /// 无法还原总次数，不能将此前的累计 errors 混入新统计。
+  final int gradedAttempts;
+  final int gradedMistakes;
+
   /// 条目创建时间戳，以 epoch 毫秒（UTC）表示。
   ///
   /// 在条目首次创建时由调度器设置（通常取 `DateTime.now().millisecondsSinceEpoch`）。
@@ -190,6 +195,8 @@ class SrsItem {
     this.interval = 1,
     this.nextReviewAt = 0,
     this.errors = 0,
+    this.gradedAttempts = 0,
+    this.gradedMistakes = 0,
     this.createdAt = 0,
     this.lastReviewedAt = 0,
     this.content,
@@ -213,14 +220,14 @@ class SrsItem {
   ///   errorWeight = errors（纯错误数，每错一次紧迫度 +1）
   ///
   /// 若 reps > 0（已有连续正确记录）:
-  ///   errorWeight = errors / (reps + 1)（错误率，分母 +1 防除零且平滑过渡）
+  ///   errorWeight = errors / (reps + 1)（排队权重，可大于 1，不是错误率）
   /// ```
   ///
   /// ## 设计意图
   ///
   /// - **新条目/经常出错的条目**（reps=0）：[errors] 直接映射为权重，每次错误
   ///   都增大紧迫度。这确保"反复记不住"的条目总是排在最前面。
-  /// - **已进入稳定复习的条目**（reps>0）：权重 = 错误率。随着 [reps] 增长，
+  /// - **已进入稳定复习的条目**（reps>0）：随着 [reps] 增长，
   ///   分母增大，权重自然递减，正确率高的条目自动后移——减少不必要的复习，
   ///   把时间留给真正困难的条目。
   /// - **分母 +1**：避免 reps=1 时 weight = errors（跳变过大），让从 reps=0
@@ -235,7 +242,7 @@ class SrsItem {
   ///
   /// ## 局限性
   ///
-  /// 此权重仅基于历史错误率，不直接考虑：
+  /// 此权重仅基于历史错误数和当前连续答对次数，不直接考虑：
   /// - 距上次复习的时间（[nextReviewAt] 已过期程度）。调度器需另外结合
   ///   "是否到期"来判断最终复习顺序。
   /// - 条目的绝对创建时间（新条目可能需要更多关注）。
@@ -293,6 +300,8 @@ class SrsItem {
     int? interval,
     int? nextReviewAt,
     int? errors,
+    int? gradedAttempts,
+    int? gradedMistakes,
     int? createdAt,
     int? lastReviewedAt,
     Map<String, dynamic>? content,
@@ -306,6 +315,8 @@ class SrsItem {
         interval: interval ?? this.interval,
         nextReviewAt: nextReviewAt ?? this.nextReviewAt,
         errors: errors ?? this.errors,
+        gradedAttempts: gradedAttempts ?? this.gradedAttempts,
+        gradedMistakes: gradedMistakes ?? this.gradedMistakes,
         createdAt: createdAt ?? this.createdAt,
         lastReviewedAt: lastReviewedAt ?? this.lastReviewedAt,
         content: content ?? this.content,
@@ -317,9 +328,7 @@ class SrsItem {
 
   /// 将当前条目序列化为 JSON 兼容的 [Map] 对象。
   ///
-  /// 所有 10 个字段均写入 Map，键名使用驼峰命名（camelCase），与 [fromJson] 的
-  /// 输入格式一致。即使字段值为默认值（如 ef=2.5、interval=1）也会完整写入——
-  /// 这避免了反序列化时"缺失字段 = 默认值"的歧义。
+  /// 调度字段始终写入；有评分记录才写入两项统计，缺少题面时省略 content。
   ///
   /// ## 返回结构
   /// ```json
@@ -345,6 +354,10 @@ class SrsItem {
         'interval': interval,
         'nextReviewAt': nextReviewAt,
         'errors': errors,
+        if (gradedAttempts > 0) ...{
+          'gradedAttempts': gradedAttempts,
+          'gradedMistakes': gradedMistakes,
+        },
         'createdAt': createdAt,
         'lastReviewedAt': lastReviewedAt,
         if (content != null) 'content': content,
@@ -352,53 +365,39 @@ class SrsItem {
 
   /// 从 JSON 兼容的 [Map] 对象反序列化构造一个 [SrsItem] 实例。
   ///
-  /// 工厂构造函数（factory），不要求已存在实例，直接从 Map 创建新对象。
-  /// 所有字段均有兜底默认值，可安全处理以下场景：
-  ///
-  /// ## 向后兼容性
-  ///
-  /// | 场景 | 处理方式 |
-  /// |------|----------|
-  /// | 旧版数据无 [type] 字段 | 默认 `'flashcard'`（仅闪卡版本的遗留数据） |
-  /// | [ef] 字段缺失或类型异常 | `(j['ef'] as num?)?.toDouble() ?? 2.5`<br>先安全转型为 num→double，失败则回退到 SM-2 初始值 2.5 |
-  /// | [interval] 缺失 | 默认 1（首次复习间隔） |
-  /// | 其他 int 字段缺失 | 默认 0（表示未初始化状态） |
-  ///
-  /// ## 类型安全
-  ///
-  /// [ef] 的反序列化使用了三层安全链：
-  /// 1. `j['ef']` — 从 Map 取值（可能为 null、int、double、String）
-  /// 2. `as num?` — 若值为 int 或 double，转型为 num；否则返回 null（不抛异常）
-  /// 3. `?.toDouble() ?? 2.5` — 若转型成功，转为 double；若任何一步失败，回退到 2.5
-  ///
-  /// 这确保即使存储数据被意外篡改（如 ef 被存为字符串 "2.5"），也不会导致崩溃。
-  ///
-  /// ## 参数
-  /// - [j]：JSON 解码后的 Map，键名需与 [toJson] 输出一致（驼峰命名）。可包含部分字段。
-  ///
-  /// ## 返回值
-  /// 新创建的 [SrsItem] 实例，所有字段均被填充（来自 Map 或默认值）。
-  factory SrsItem.fromJson(Map<String, dynamic> j) => SrsItem(
-        // itemId：必填字段，若缺失则置 null（由 SrsItem 构造函数的 required 校验捕获）
-        itemId: j['itemId'],
-        // type：可选字段，缺失时默认 'flashcard'（向后兼容仅闪卡版本的旧存储数据）
-        type: j['type'] ?? 'flashcard',
-        // ef：三层安全转型链——取 Map 值 → as num?（安全转型） → toDouble → 兜底 2.5
-        ef: (j['ef'] as num?)?.toDouble() ?? 2.5,
-        // reps：可选 int，缺失时默认 0（视为新条目）
-        reps: j['reps'] ?? 0,
-        // interval：可选 int，缺失时默认 1（首次复习间隔 1 天）
-        interval: j['interval'] ?? 1,
-        // nextReviewAt：可选 int，缺失时默认 0（未安排复习，调度器视为立即可复习）
-        nextReviewAt: j['nextReviewAt'] ?? 0,
-        // errors：可选 int，缺失时默认 0（无错误记录）
-        errors: j['errors'] ?? 0,
-        // createdAt：可选 int，缺失时默认 0（创建时间未知）
-        createdAt: j['createdAt'] ?? 0,
-        // lastReviewedAt：可选 int，缺失时默认 0（从未被复习）
-        lastReviewedAt: j['lastReviewedAt'] ?? 0,
-        content: j['content'] is Map
-            ? Map<String, dynamic>.from(j['content'] as Map)
-            : null,
-      );
+  /// 兼容旧记录的可选字段。itemId 必填，已有调度字段必须符合预期类型；
+  /// 损坏的条目交给存储读取层逐条隔离，不能将缺失的历史次数当作零错误。
+  factory SrsItem.fromJson(Map<String, dynamic> j) {
+    final attempts = j['gradedAttempts'];
+    final mistakes = j['gradedMistakes'];
+    // 统计附加字段损坏时只丢弃这组计数，不影响原有复习调度。
+    final valid = attempts is int &&
+        mistakes is int &&
+        attempts > 0 &&
+        mistakes >= 0 &&
+        mistakes <= attempts;
+    return SrsItem(
+      itemId: j['itemId'],
+      // type：可选字段，缺失时默认 'flashcard'（向后兼容仅闪卡版本的旧存储数据）
+      type: j['type'] ?? 'flashcard',
+      ef: (j['ef'] as num?)?.toDouble() ?? 2.5,
+      // reps：可选 int，缺失时默认 0（视为新条目）
+      reps: j['reps'] ?? 0,
+      // interval：可选 int，缺失时默认 1（首次复习间隔 1 天）
+      interval: j['interval'] ?? 1,
+      // nextReviewAt：可选 int，缺失时默认 0（未安排复习，调度器视为立即可复习）
+      nextReviewAt: j['nextReviewAt'] ?? 0,
+      // errors：可选 int，缺失时默认 0（无错误记录）
+      errors: j['errors'] ?? 0,
+      gradedAttempts: valid ? attempts : 0,
+      gradedMistakes: valid ? mistakes : 0,
+      // createdAt：可选 int，缺失时默认 0（创建时间未知）
+      createdAt: j['createdAt'] ?? 0,
+      // lastReviewedAt：可选 int，缺失时默认 0（从未被复习）
+      lastReviewedAt: j['lastReviewedAt'] ?? 0,
+      content: j['content'] is Map
+          ? Map<String, dynamic>.from(j['content'] as Map)
+          : null,
+    );
+  }
 }

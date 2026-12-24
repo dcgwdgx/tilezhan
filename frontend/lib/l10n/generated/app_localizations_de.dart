@@ -1534,4 +1534,385 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get yakuQuizExplanationTanyaoAllowsHonors =>
       'Nein. Tanyao erlaubt nur Zahlensteine von 2 bis 8; Ehren- und Randsteine sind ausgeschlossen.';
+
+  @override
+  String get yakuSearch => 'Yaku suchen';
+
+  @override
+  String get yakuOpenAllowed => 'Offen möglich';
+
+  @override
+  String get yakuReset => 'Filter löschen';
+
+  @override
+  String get yakuNoResults =>
+      'Keine Treffer. Versuche einen anderen Namen oder lösche die Filter.';
+
+  @override
+  String get yakuNoFavorites =>
+      'Tippe auf den Stern neben einem Yaku, um es hier zu speichern.';
+
+  @override
+  String yakuAddFavorite(String name) {
+    return '$name zu Favoriten hinzufügen';
+  }
+
+  @override
+  String yakuRemoveFavorite(String name) {
+    return '$name aus Favoriten entfernen';
+  }
+
+  @override
+  String get yakuMangan => 'Mangan';
+
+  @override
+  String get yakuDoubleYakuman => 'Doppeltes Yakuman';
+
+  @override
+  String get yakuConditions => 'Bedingungen';
+
+  @override
+  String get yakuExample => 'Beispiel';
+
+  @override
+  String get yakuCombinations => 'Häufige Kombinationen';
+
+  @override
+  String get yakuTip => 'Tipp';
+
+  @override
+  String get yakuBackToQuiz => 'Zurück zur Frage';
+
+  @override
+  String get graveyardBySuit => 'Fehlerquote nach Ziegelfarbe';
+
+  @override
+  String get graveyardNoStats =>
+      'Übe mit Lernkarten, um hier deine Fehlerquoten zu sehen.';
+
+  @override
+  String get suitWinds => 'Winde';
+
+  @override
+  String get suitDragons => 'Drachen';
+
+  @override
+  String get reviewTargetReached =>
+      'Dein heutiges Wiederholungsziel ist erreicht.';
+
+  @override
+  String get settingsEffects => 'Soundeffekte';
+
+  @override
+  String get settingsVoice => 'Aussprache der Steine';
+
+  @override
+  String get settingsHaptics => 'Haptisches Feedback';
+
+  @override
+  String get settingsAudioSaveError =>
+      'Diese Einstellung ist aktiv, konnte aber nicht dauerhaft gespeichert werden.';
+
+  @override
+  String get tileReplay => 'Erneut anhören';
+
+  @override
+  String get handAnalyzerHistorySaveError =>
+      'Änderungen konnten nicht gespeichert werden. Bitte erneut versuchen.';
+
+  @override
+  String get yakuExampleAnalyze => '13 Steine analysieren';
+
+  @override
+  String get yakuExampleWin => 'Gewinnstein';
+
+  @override
+  String get yakuExampleRiver => 'Beispiel für Ablagen';
+
+  @override
+  String get yakuCombosNote =>
+      'Weitere mögliche Kombinationen. Die Han zählen nur die genannten Yaku bei geschlossener Hand.';
+
+  @override
+  String get yakuExampleHint =>
+      'Teste andere Gewinnsteine. Die Analyse prüft die Handform, nicht Yaku oder Punkte.';
+
+  @override
+  String get yakuFavoriteSaveError =>
+      'Favoriten nur für diese Sitzung geändert.';
+
+  @override
+  String get yakuTipRiichi =>
+      'Nach der Ansage wirfst du den gezogenen Stein ab, außer du gewinnst oder darfst einen verdeckten Kan melden.';
+
+  @override
+  String get yakuTipTanyao =>
+      'Prüfe auch das Paar. Schon ein Paar Einsen schließt Tanyao aus.';
+
+  @override
+  String get yakuTipPinfu =>
+      'Hier passt zu 6–7 eine 5 oder 8. Ein Drachenpaar würde Pinfu trotz der beidseitigen Warteform verhindern.';
+
+  @override
+  String get yakuTipYakuhai =>
+      'Ein Paar reicht nicht. Ist dein Platzwind auch der Rundwind, zählt ein Drilling davon doppelt.';
+
+  @override
+  String get yakuTipIipeiko =>
+      'Zahlen und Farbe müssen übereinstimmen. Ein Chi öffnet die Hand und verhindert Iipeikou.';
+
+  @override
+  String get yakuRuleChanta =>
+      'Jede Gruppe und das Paar brauchen eine 1, eine 9 oder einen Ehrenstein. Mindestens eine Folge und ein Ehrenstein sind nötig.';
+
+  @override
+  String get yakuTipChanta =>
+      'Nur 123 und 789 sind als Folgen möglich. Ohne Ehrensteine kommt Junchan infrage.';
+
+  @override
+  String get yakuTipHonitsu =>
+      'Behalte passende Drachen und Winde. Bleibt kein Ehrenstein übrig, prüfe auf Chinitsu.';
+
+  @override
+  String get yakuTipChitoitsu =>
+      'Vier gleiche Steine zählen nicht als zwei Paare. Du brauchst sieben verschiedene Steinarten.';
+
+  @override
+  String get yakuTipToitoi =>
+      'Stell dir ein Ron auf die 6 vor. Der so vollendete Drilling zählt nicht als verdeckt.';
+
+  @override
+  String get yakuTipSanshoku =>
+      'Suche dieselben drei Zahlen in allen Farben. Bei offener Hand entfällt ein Han.';
+
+  @override
+  String get yakuTipIkkitsukan =>
+      'Alle neun Zahlen allein reichen nicht. Sie müssen die Folgen 123, 456 und 789 bilden.';
+
+  @override
+  String get yakuTipChinitsu =>
+      'Schon ein Wind oder Drache ändert das Yaku. Sortiere nach Zahlen, um mehrere Warteformen zu erkennen.';
+
+  @override
+  String get yakuRuleMenzenTsumo =>
+      'Ziehe den Gewinnstein selbst, während deine Hand geschlossen ist.';
+
+  @override
+  String get yakuTipMenzenTsumo =>
+      'Ein verdeckter Kan lässt die Hand geschlossen. Chi, Pon oder ein offener Kan öffnen sie.';
+
+  @override
+  String get yakuRuleIppatsu =>
+      'Gewinne nach der Riichi-Ansage spätestens beim nächsten eigenen Ziehen. Kein Chi, Pon oder Kan darf dazwischenkommen.';
+
+  @override
+  String get yakuTipIppatsu =>
+      'Hier zählt der Zeitpunkt. Mit einer breiten Warteform hast du in dieser kurzen Zeit mehr Gewinnchancen.';
+
+  @override
+  String get yakuRuleHaitei =>
+      'Gewinne mit dem letzten selbst gezogenen Stein der lebenden Mauer, nicht mit einem Kan-Ersatzstein.';
+
+  @override
+  String get yakuTipHaitei =>
+      'Gewinnst du stattdessen mit Ron auf den letzten Abwurf, ist es Houtei.';
+
+  @override
+  String get yakuRuleHoutei =>
+      'Gewinne durch Ron auf den Abwurf nach dem letzten Ziehen von der lebenden Mauer.';
+
+  @override
+  String get yakuTipHoutei =>
+      'Es zählt nur der letzte Abwurf. Furiten verhindert weiterhin einen Gewinn durch Ron.';
+
+  @override
+  String get yakuRuleRinshanKaihou =>
+      'Gewinne mit dem Ersatzstein, den du nach einem Kan ziehst.';
+
+  @override
+  String get yakuTipRinshanKaihou =>
+      'Die vier Einsen bilden einen Kan. Der Ersatzstein erklärt den zusätzlichen Stein der fertigen Hand.';
+
+  @override
+  String get yakuRuleChankan =>
+      'Gewinne mit Ron, wenn ein Gegner einen offenen Drilling mit deinem Gewinnstein zum Kan erweitern will.';
+
+  @override
+  String get yakuTipChankan =>
+      'Der Gegner legt die 5 zum Pon. Du nutzt sie zwischen 4 und 6, bevor der Kan entsteht.';
+
+  @override
+  String get yakuRuleDoubleRiichi =>
+      'Sage beim ersten eigenen Abwurf Riichi an, bevor jemand Chi, Pon oder Kan meldet.';
+
+  @override
+  String get yakuTipDoubleRiichi =>
+      'Zähle zwei Han anstelle des normalen Riichi. Es gibt kein weiteres Han für Riichi.';
+
+  @override
+  String get yakuRuleSanshokuDoukou =>
+      'Bilde in jeder der drei Farben einen Drilling oder Vierling derselben Zahl.';
+
+  @override
+  String get yakuTipSanshokuDoukou =>
+      'Vergleiche die drei Drillinge aus Dreien. Drei gleich nummerierte Folgen wären Sanshoku Doujun.';
+
+  @override
+  String get yakuRuleSanKantsu =>
+      'Melde drei Kan in derselben Gewinnhand. Offene und verdeckte Kan zählen.';
+
+  @override
+  String get yakuTipSanKantsu =>
+      'Ein Kan braucht vier Steine, zählt aber als eine Gruppe. Die vollständige Beispielhand enthält 17 Steine.';
+
+  @override
+  String get yakuRuleSanAnkou =>
+      'Bilde drei verdeckte Drillinge oder verdeckte Kan. Die vierte Gruppe darf offen sein.';
+
+  @override
+  String get yakuTipSanAnkou =>
+      'Ein Ron auf die 6 schließt hier eine Folge ab. Alle drei Drillinge bleiben verdeckt.';
+
+  @override
+  String get yakuRuleShousangen =>
+      'Bilde Drillinge oder Vierlinge aus zwei Drachenarten und ein Paar aus der dritten.';
+
+  @override
+  String get yakuTipShousangen =>
+      'Jeder Drachensatz zählt zusätzlich als Yakuhai. Mit drei Drachensätzen wäre es stattdessen Daisangen.';
+
+  @override
+  String get yakuRuleHonroutou =>
+      'Nutze nur Einsen, Neunen und Ehrensteine, davon mindestens einen Randstein und einen Ehrenstein. Folgen sind ausgeschlossen.';
+
+  @override
+  String get yakuTipHonroutou =>
+      'Du kannst auf Drillinge oder sieben verschiedene Paare spielen. Hier vervollständigt Ron den Drilling weißer Drachen.';
+
+  @override
+  String get yakuRuleJunchan =>
+      'Jede Gruppe und das Paar müssen eine 1 oder 9 enthalten. Mindestens eine Folge ist nötig, Ehrensteine sind ausgeschlossen.';
+
+  @override
+  String get yakuTipJunchan =>
+      'Ein Windpaar verhindert Junchan. Nimm stattdessen ein Paar Einsen oder Neunen.';
+
+  @override
+  String get yakuRuleRyanpeikou =>
+      'Bilde in einer geschlossenen Hand zweimal zwei gleiche Folgen und ein Steinpaar.';
+
+  @override
+  String get yakuTipRyanpeikou =>
+      'Erkenne die beiden doppelten Folgen. Zähle weder Iipeikou noch sieben Paare zusätzlich.';
+
+  @override
+  String get yakuRuleKokushiMusou =>
+      'Sammle die 1 und 9 jeder Farbe, alle vier Winde und alle drei Drachen. Einen dieser Steine brauchst du doppelt.';
+
+  @override
+  String get yakuTipKokushiMusou =>
+      'Hier liegen alle dreizehn Arten vor. Jede davon kann das Paar bilden.';
+
+  @override
+  String get yakuRuleDaisangen =>
+      'Bilde aus jedem Drachen einen Drilling oder Vierling: Weiß, Grün und Rot.';
+
+  @override
+  String get yakuTipDaisangen =>
+      'Ist der dritte Drache nur ein Paar, prüfe stattdessen auf Shousangen.';
+
+  @override
+  String get yakuRuleShousuushi =>
+      'Bilde Drillinge oder Vierlinge aus drei Winden und ein Paar aus dem letzten Wind.';
+
+  @override
+  String get yakuTipShousuushi =>
+      'Hier bildet Nord das Paar. Die vierte Gruppe darf eine Zahlenfolge sein.';
+
+  @override
+  String get yakuRuleDaisuushi =>
+      'Bilde aus jedem der vier Winde einen Drilling oder Vierling. Jeder andere Stein kann das Paar bilden.';
+
+  @override
+  String get yakuTipDaisuushi =>
+      'Hier zählen die vier großen Winde als doppeltes Yakuman. Andere Regeln wie die des WRC werten es einfach.';
+
+  @override
+  String get yakuRuleTsuuiisou =>
+      'Verwende nur Winde und Drachen. Zahlensteine sind nicht erlaubt.';
+
+  @override
+  String get yakuTipTsuuiisou =>
+      'Auch sieben verschiedene Ehrenpaare sind möglich: je ein Paar aus jedem Wind und jedem Drachen.';
+
+  @override
+  String get yakuRuleRyuuiisou =>
+      'Nutze nur grüne Steine: Bambus 2, 3, 4, 6 und 8 sowie den grünen Drachen.';
+
+  @override
+  String get yakuTipRyuuiisou =>
+      'Die einzige mögliche Folge ist Bambus 234. Der grüne Drache ist erlaubt, aber nicht nötig.';
+
+  @override
+  String get yakuRuleChinroutou =>
+      'Verwende nur Einsen und Neunen. Bilde vier Drillinge oder Vierlinge und ein Paar.';
+
+  @override
+  String get yakuTipChinroutou =>
+      'Es gibt nur sechs verschiedene Randsteine. Damit sind sieben verschiedene Paare unmöglich.';
+
+  @override
+  String get yakuRuleChuurenPoutou =>
+      'Sammle 1112345678999 und einen weiteren Stein derselben Farbe. Halte die Hand geschlossen und melde keinen Kan.';
+
+  @override
+  String get yakuTipChuurenPoutou =>
+      'Bei genau diesen dreizehn Steinen gewinnt jede Zahl dieser Farbe. Auch andere Warteformen können zu neun Toren führen.';
+
+  @override
+  String get yakuRuleSuuKantsu =>
+      'Melde selbst alle vier Kan und vervollständige die Hand mit einem Paar.';
+
+  @override
+  String get yakuTipSuuKantsu =>
+      'Jeder Kan bringt einen weiteren Stein. Die fertige Hand hat 18 statt 14 Steine.';
+
+  @override
+  String get yakuRuleTenhou =>
+      'Gewinne als Geber sofort mit den ersten vierzehn Steinen, bevor du einen Kan meldest.';
+
+  @override
+  String get yakuTipTenhou =>
+      'Hier gibt es weder einen Abwurf noch einen späteren Gewinnstein. Die Starthand ist bereits vollständig.';
+
+  @override
+  String get yakuRuleChiihou =>
+      'Gewinne als Nichtgeber mit dem ersten selbst gezogenen Stein, bevor jemand Chi, Pon oder Kan meldet.';
+
+  @override
+  String get yakuTipChiihou =>
+      'Der erste selbst gezogene Stein muss die Hand vervollständigen. Ein Ron auf einen Abwurf zählt nicht.';
+
+  @override
+  String get yakuRuleSuuAnkou =>
+      'Bilde vier verdeckte Drillinge oder verdeckte Kan. Gewinne durch Selbstziehen oder durch Ron auf das Paar.';
+
+  @override
+  String get yakuTipSuuAnkou =>
+      'Der rote Drache ergänzt hier das Paar. Ron ist möglich, da alle vier Drillinge bereits verdeckt waren.';
+
+  @override
+  String get yakuRuleNagashiMangan =>
+      'Falls die Regel gilt, wirf bis zur Erschöpfung der Mauer nur Einsen, Neunen oder Ehrensteine ab. Niemand darf einen deiner Abwürfe rufen.';
+
+  @override
+  String get yakuTipNagashiMangan =>
+      'Betrachte die Ablagen statt der Hand. Dies ist eine optionale Abrechnung bei einem Unentschieden, keine Fünf-Han-Hand. Beim WRC gilt sie nicht.';
+
+  @override
+  String get flashcardLoadFailed =>
+      'Die Steine konnten nicht geladen werden. Bitte erneut versuchen.';
+
+  @override
+  String get flashcardComplete => 'Kartenrunde abgeschlossen';
 }

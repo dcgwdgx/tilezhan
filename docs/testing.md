@@ -64,13 +64,32 @@ python -m pytest tests/ -v --tb=short
 | 每日计划 | 生成器、Store、领域和首页组件测试 |
 | 防守训练 | 目录、评估、进度、状态和页面测试 |
 | 手牌分析 | 分析引擎、适配器、历史和页面测试 |
-| 役种测验 | 目录、Provider 和页面测试 |
+| 声音与触感 | 资源清单、偏好持久化、抢播与取消、设置页面和双平台试听 |
+| 役种图鉴与测验 | 搜索、收藏、34 组听牌、三语说明、测验到详情及分析页的往返 |
 | 路由或首页 | 目标页面测试、首页测试和完整测试 |
 | 商业功能 | 可用性、访问策略、IAP 状态和 Premium 页面测试 |
 | 后端认证或配置 | 安全、配置、Firebase 和 API 测试 |
 | 麻将引擎 | 向听数、有效牌和 API 边界测试 |
 | 依赖版本 | 干净环境安装或 `pip --dry-run`，再运行完整测试 |
 | 工作流 | 通过 Pull Request 验证对应 GitHub Actions |
+
+## 训练与声音专项验收
+
+在 `frontend` 下先运行 `flutter pub get` 和 `flutter gen-l10n`，再按需定位问题：
+
+```powershell
+flutter test test/audio_feedback_test.dart test/settings_audio_screen_test.dart test/flashcard_screen_test.dart
+flutter test test/collection_provider_test.dart test/collection_screen_test.dart test/yaku_detail_test.dart test/yaku_quiz_screen_test.dart
+flutter test test/srs_provider_test.dart test/graveyard_screen_test.dart test/today_training_card_test.dart test/hand_analyzer_screen_test.dart
+```
+
+以上不能替代完整测试。模拟播放器只能确认调用顺序，发版前需分别在 iOS 和 Android 使用待验收包确认：
+
+1. 首次启动和旧版升级均能读牌。单独关闭音效、语音、触感后各重启一次，确认其余开关不变；再试三个都关。
+2. 用扬声器和耳机试听发牌、轻碰、翻牌、收牌、正确、错误、保存、完成。关注首击延迟、连续点选、系统静音和其他媒体播放时的表现。
+3. 在牌张详情快速换牌、重听、退出，在读牌时切后台再回来。旧牌名不应迟到或重播，已开始的闪卡沿用剩余时间。
+4. 小屏和放大字体下切换花色、主动翻助记卡、答错、超时和跳过。检查不溢出、不重复切题、不重复计数。手牌保存失败时不能提示成功。
+5. 测验答完查看图鉴、带入牌例再返回，核对原题和反馈。批量复习中途退出后继续，并在跨日返回首页时核对新计划。
 
 ## 云端自动化检查
 

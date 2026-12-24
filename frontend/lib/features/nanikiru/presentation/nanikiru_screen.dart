@@ -69,6 +69,8 @@ class NanikiruScreen extends ConsumerStatefulWidget {
 class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
     with TickerProviderStateMixin {
   Timer? _timer; // 50ms 周期倒计时定时器——每 tick 调用 tickCountdown(0.05) 递减 0.05 秒
+  late final AppLifecycleListener _lifecycle;
+  bool _hidden = false;
   late AnimationController
       _slashCtrl; // 切牌确认后的斜切动画控制器（1000ms 时长，由 TzSlashPainter 消费）
   late AnimationController _panelCtrl; // 复盘面板滑入动画控制器（350ms，easeOutCubic 减速收尾）
@@ -112,6 +114,17 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _hidden = true;
+        _timer?.cancel();
+      },
+      onResume: () {
+        if (!_hidden || !mounted) return;
+        _hidden = false;
+        _startCountdown();
+      },
+    );
     _trainingSessionId = DateTime.now().microsecondsSinceEpoch.toString();
     _trainingSessionDateKey = trainingDateKey(DateTime.now());
     _slashCtrl = AnimationController(
@@ -166,7 +179,11 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
         }
         return;
       }
-      if (mounted) _startCountdown();
+      if (!mounted) return;
+      if (!_isReview && ref.read(nanikiruProvider).phase == NaniKiruPhase.ready) {
+        AudioService.playDeal();
+      }
+      _startCountdown();
     });
   }
 
@@ -174,15 +191,17 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
   @override
   void dispose() {
     _timer?.cancel();
+    _lifecycle.dispose();
     _slashCtrl.dispose();
     _panelCtrl.dispose();
     super.dispose();
   }
 
-  /// Start a 50 ms periodic timer that ticks the countdown by 0.05 s per frame.
-  /// Cancels automatically when the puzzle is finished.
+  // 切回前台时仅恢复已加载、尚未结算的题目，不重新发牌或重置剩余时间。
   void _startCountdown() {
     _timer?.cancel();
+    final current = ref.read(nanikiruProvider);
+    if (_hidden || current.handTiles.isEmpty || current.isFinished) return;
     _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       final notifier = ref.read(nanikiruProvider.notifier);
       final state = ref.read(nanikiruProvider);
@@ -313,8 +332,13 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
   void _settleResult(NaniKiruState state) {
     final hasCommittedDiscard = state.outcome == NaniKiruOutcome.perfect ||
         state.outcome == NaniKiruOutcome.incorrect;
+    if (state.isPerfect) {
+      AudioService.playCorrect();
+    } else if (state.outcome == NaniKiruOutcome.incorrect ||
+        state.outcome == NaniKiruOutcome.timedOut) {
+      AudioService.playWrong();
+    }
     if (hasCommittedDiscard) {
-      AudioService.playSlash();
       _slashCtrl.forward(from: 0);
     } else {
       _slashCtrl.value = 0;
@@ -603,6 +627,7 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
                     await _panelCtrl.reverse();
                     if (!mounted) return;
                     if (_dailyCompleted) {
+                      AudioService.playComplete();
                       _showDailySummary();
                       return;
                     }
@@ -611,7 +636,7 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
                       return;
                     }
                     if (_planTargetReached) {
-                      AudioService.playComplete();
+                      if (!_planContextChanged) AudioService.playComplete();
                       _leaveScreen();
                       return;
                     }
@@ -825,7 +850,14 @@ class _NanikiruScreenState extends ConsumerState<NanikiruScreen>
                     tile: tile,
                     size: TileSize.md,
                     state: isSelected ? TileState.selected : TileState.normal,
-                    onTap: () => notifier.onTileTapped(tile.id),
+                    onTap: () {
+                      notifier.onTileTapped(tile.id);
+                      final next = ref.read(nanikiruProvider);
+                      if (next.phase == NaniKiruPhase.selecting &&
+                          next.selectedTileId == tile.id) {
+                        AudioService.playTap();
+                      }
+                    },
                   );
                 }).toList(),
               ),

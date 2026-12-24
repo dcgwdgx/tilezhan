@@ -18,7 +18,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 /// 全局役种收藏状态提供者。
 ///
-/// 自动释放以节省内存，当所有监听者取消订阅时销毁实例。
 /// 每次状态变更自动写回 Hive Box `yaku_favorites`。
 final yakuFavoritesProvider =
     StateNotifierProvider<YakuFavoritesNotifier, Set<String>>(
@@ -36,7 +35,7 @@ final yakuFavoritesProvider =
 /// ## 初始化
 ///
 /// 构造时从 Hive 懒加载已有收藏列表。若 Box 不存在或读取失败，
-/// 静默降级为空集合——不影响正常使用，下次收藏操作会创建新 Box。
+/// 本次会话仍可操作内存中的收藏。
 class YakuFavoritesNotifier extends StateNotifier<Set<String>> {
   static const _boxName = 'yaku_favorites';
   static const _key = 'ids';
@@ -53,21 +52,10 @@ class YakuFavoritesNotifier extends StateNotifier<Set<String>> {
     try {
       final box = Hive.box(_boxName);
       final list = box.get(_key, defaultValue: <dynamic>[]);
-      state = List<String>.from(list).toSet();
+      // 个别旧值类型异常时仍保留其余收藏。
+      if (list is List) state = list.whereType<String>().toSet();
     } catch (_) {
       state = {};
-    }
-  }
-
-  /// 将当前收藏集合持久化到 Hive。
-  ///
-  /// 失败时静默忽略——下次读取回退到上一次成功写入的状态，
-  /// 不影响收藏操作的 UI 反馈（状态已在内存中更新）。
-  void _persist() {
-    try {
-      Hive.box(_boxName).put(_key, state.toList());
-    } catch (_) {
-      // I/O 错误静默忽略，内存状态不受影响
     }
   }
 
@@ -82,7 +70,7 @@ class YakuFavoritesNotifier extends StateNotifier<Set<String>> {
   /// [yakuId] 役种唯一标识。
   ///
   /// 立即更新内存状态并触发 UI 重建，随后异步写回 Hive。
-  void toggle(String yakuId) {
+  Future<bool> toggle(String yakuId) async {
     final updated = Set<String>.from(state);
     if (updated.contains(yakuId)) {
       updated.remove(yakuId);
@@ -90,6 +78,12 @@ class YakuFavoritesNotifier extends StateNotifier<Set<String>> {
       updated.add(yakuId);
     }
     state = updated;
-    _persist();
+    try {
+      await Hive.box(_boxName).put(_key, updated.toList());
+      return true;
+    } on Object {
+      // 本次会话仍可操作，展示层会提示未能落盘。
+      return false;
+    }
   }
 }

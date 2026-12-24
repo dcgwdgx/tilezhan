@@ -342,6 +342,73 @@ void main() {
     AudioService.setEnabled(true);
   });
 
+  testWidgets('小屏切花色重置倒计时，判题后不能切走本题', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final container = _createContainer();
+    await tester.pumpWidget(_localizedApp(container, const FlashcardScreen()));
+    await _pumpUntilReady(tester, container);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(find.byKey(const ValueKey('flashcard-suit-man')));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+    expect(container.read(flashcardQuizProvider).suite, 'man');
+    expect(container.read(flashcardQuizProvider).wrongCount, 0);
+    await tester.ensureVisible(_correctOption(container));
+    await tester.tap(_correctOption(container));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('flashcard-suit-all')));
+    await tester.pump();
+    expect(container.read(flashcardQuizProvider).suite, 'man');
+    expect(container.read(flashcardQuizProvider).correctCount, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('闪卡在后台不超时，恢复后只使用原题剩余时间', (tester) async {
+    final container = _createContainer();
+    await tester.pumpWidget(_localizedApp(container, const FlashcardScreen()));
+    await _pumpUntilReady(tester, container);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 6));
+    final binding = tester.binding;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(seconds: 10));
+    expect(container.read(flashcardQuizProvider).wrongCount, 0);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(milliseconds: 1950));
+    expect(container.read(flashcardQuizProvider).wrongCount, 0);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(container.read(flashcardQuizProvider).wrongCount, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('主动翻开助记卡时暂停自动切题，手动关闭只推进一题', (tester) async {
+    _useTallTestSurface(tester);
+    final container = _createContainer();
+    await tester.pumpWidget(_localizedApp(container, const FlashcardScreen()));
+    await _pumpUntilReady(tester, container);
+    await tester.tap(_correctOption(container));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('flashcard-tile')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(container.read(flashcardQuizProvider).currentIndex, 0);
+    expect(find.text('Got it ✓'), findsOneWidget);
+    expect(find.text('Hear again'), findsNothing);
+    await tester.tap(find.text('Got it ✓'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 151));
+    expect(container.read(flashcardQuizProvider).currentIndex, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('manual mnemonic close cancels the correct-answer auto advance',
       (tester) async {
     _useTallTestSurface(tester);

@@ -1,43 +1,60 @@
-/// 役种解锁计算逻辑的单元测试
-/// 测试覆盖：复习次数分段解锁、上限封顶、多项 SRS 条目汇总
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tilezhan/core/srs/srs_item.dart';
+import 'package:tilezhan/features/yaku_detail/domain/yaku_data.dart';
+import 'package:tilezhan/features/yaku_quiz/data/static_yaku_quiz_repository.dart';
+import 'package:tilezhan/features/yaku_quiz/domain/yaku_quiz_provider.dart';
 
 void main() {
-  group('Yaku unlock calculation', () {
-    // 0 次复习 = 0 个役种解锁（仅显示第一个基础役种）
-    test('0 reviews = 0 unlocked (only first yaku shown)', () {
-      final unlocked = (0 ~/ 5).clamp(0, 7);
-      expect(unlocked, 0);
-    });
+  test('图鉴覆盖整份牌库，四组互斥且无重复 ID', () {
+    final all = findYaku('');
+    expect(all, allYaku);
+    expect(all.map((y) => y.id).toSet(), hasLength(39));
+    expect(all.map((y) => y.group).toSet(), YakuGroup.values.toSet());
+    expect(findYaku('大四喜').single.group, YakuGroup.yakuman);
+    expect(findYaku('流し満貫').single.group, YakuGroup.intermediate);
+  });
 
-    // 5 次复习 = 1 个额外役种解锁
-    test('5 reviews = 1 unlocked', () {
-      final unlocked = (5 ~/ 5).clamp(0, 7);
-      expect(unlocked, 1);
-    });
+  test('可以按日文名、英文别名或带分隔符的 ID 查找', () {
+    for (final query in [
+      '国士無双',
+      ' THIRTEEN   orphans ',
+      'kokushi_musou',
+      'Kokushi-Musou'
+    ]) {
+      expect(findYaku(query).single.id, 'kokushi_musou');
+    }
+    expect(findYaku('  '), allYaku);
+    expect(findYaku('找不到的役种'), isEmpty);
+  });
 
-    // 15 次复习 = 3 个额外役种解锁
-    test('15 reviews = 3 unlocked', () {
-      final unlocked = (15 ~/ 5).clamp(0, 7);
-      expect(unlocked, 3);
-    });
+  test('搜索常见异写不更换 ID，流局满贯不是副露手牌', () {
+    expect(findYaku('Chiitoitsu').single.id, 'chitoitsu');
+    expect(findYaku('七对子').single.id, 'chitoitsu');
+    expect(findYaku('Iipeikou').single.id, 'iipeiko');
+    expect(findYaku('国士无双').single.id, 'kokushi_musou');
+    expect(findYaku('流局满贯', openOnly: true), isEmpty);
+  });
 
-    // 50 次复习 = 封顶在 7 个（最多解锁 7 个额外役种）
-    test('50 reviews = capped at 7', () {
-      final unlocked = (50 ~/ 5).clamp(0, 7);
-      expect(unlocked, 7);
-    });
+  test('空收藏、旧 ID 和允许副露的筛选可以组合', () {
+    expect(findYaku('', favorites: {}), isEmpty);
+    const saved = {'riichi', 'tanyao', 'stale-id'};
+    expect(findYaku('', favorites: saved), hasLength(2));
+    expect(findYaku('', favorites: saved, openOnly: true).single.id, 'tanyao');
+    expect(findYaku('立直', favorites: saved, openOnly: true), isEmpty);
+    expect(findYaku('all simples', favorites: saved).single.id, 'tanyao');
+  });
 
-    // 多条目 SRS 的 reps 汇总求和
-    test('total reviews sum from SRS items', () {
-      final items = [
-        SrsItem(itemId: 'm1', type: 'flashcard', reps: 2),
-        SrsItem(itemId: 'm2', type: 'flashcard', reps: 0),
-        SrsItem(itemId: 'm3', type: 'flashcard', reps: 5),
-      ];
-      final total = items.fold(0, (sum, item) => sum + item.reps + 1);
-      expect(total, 10);
-    });
+  test('精准复习重排选项后仍可定位原役种，通用规则不关联错误详情', () {
+    final quiz = YakuQuizNotifier(const StaticYakuQuizRepository());
+    addTearDown(quiz.dispose);
+    for (final question in staticYakuQuizQuestions) {
+      quiz.start(reviewQuestionId: question.id);
+      final id = quiz.state.currentQuestion!.relatedYakuId;
+      if (question.id == 'yaku.rule.dora_is_yaku.v1') {
+        expect(id, isNull);
+      } else {
+        expect(id, isNotNull, reason: question.id);
+        expect(getYakuById(id!), isNotNull, reason: question.id);
+      }
+    }
   });
 }

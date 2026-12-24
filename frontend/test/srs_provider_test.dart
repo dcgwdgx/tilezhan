@@ -9,6 +9,71 @@ import 'package:tilezhan/core/srs/srs_item.dart';
 import 'package:tilezhan/core/srs/srs_provider.dart';
 
 void main() {
+  testWidgets('打开队列时自动纳入新到期条目，按权重及到期时间稳定排序', (tester) async {
+    var now = DateTime.fromMillisecondsSinceEpoch(1000);
+    final container = ProviderContainer(overrides: [
+      srsClockProvider.overrideWithValue(() => now),
+      srsItemsProvider.overrideWithValue(const {
+        'b': SrsItem(itemId: 'b', type: 'flashcard', nextReviewAt: 900),
+        'a': SrsItem(itemId: 'a', type: 'flashcard', nextReviewAt: 900),
+        'z': SrsItem(itemId: 'z', type: 'flashcard', nextReviewAt: 400),
+        'late': SrsItem(
+            itemId: 'late', type: 'yaku', errors: 2, nextReviewAt: 1500),
+      }),
+    ]);
+    addTearDown(container.dispose);
+    final sub = container.listen(dueItemsProvider, (_, __) {});
+    expect(sub.read().map((item) => item.itemId), ['z', 'a', 'b']);
+    now = DateTime.fromMillisecondsSinceEpoch(1500);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(sub.read().map((item) => item.itemId), ['late', 'z', 'a', 'b']);
+    sub.close();
+    // Riverpod 通过零延时任务释放最后一个订阅。推进虚拟时钟并验证真实释放。
+    await tester.pump(Duration.zero);
+    expect(container.exists(dueItemsProvider), isFalse);
+  });
+
+  test('旧卡接续三次练习后只统计新样本，重启后仍保留排期和历史错误', () async {
+    final store = _MemorySrsStore({
+      'm1': const SrsItem(itemId: 'm1', type: 'flashcard', reps: 2, errors: 9)
+          .toJson(),
+    });
+    final container = _containerWith(store);
+    addTearDown(container.dispose);
+    final notifier = container.read(srsNotifierProvider.notifier);
+    await notifier.flush();
+    notifier.recordReview('m1', 'flashcard', 4);
+    notifier.recordReview('m1', 'flashcard', 1);
+    notifier.recordReview('m1', 'flashcard', 0);
+    await notifier.flush();
+
+    final restored = _containerWith(store);
+    addTearDown(restored.dispose);
+    await restored.read(srsNotifierProvider.notifier).flush();
+    final item = restored.read(srsNotifierProvider)['m1']!;
+    expect(item.errors, 11);
+    expect(item.reps, 0);
+    expect(item.gradedAttempts, 3);
+    expect(item.gradedMistakes, 2);
+    expect(item.errorWeight, 11);
+    expect(item.nextReviewAt, item.lastReviewedAt);
+  });
+
+  test('附加统计坏值不会破坏旧卡排期', () {
+    final item = SrsItem.fromJson({
+      'itemId': 'm1',
+      'nextReviewAt': 500,
+      'errors': 4,
+      'gradedMistakes': 12,
+      'gradedAttempts': 3,
+    });
+    expect(item.gradedAttempts, 0);
+    expect(item.gradedMistakes, 0);
+    expect(item.errors, 4);
+    expect(item.nextReviewAt, 500);
+  });
+
   /// SRS 提供者逻辑的单元测试
   /// 测试覆盖：首次复习创建条目、质量 4/5 的差异、待复习项按错误权重排序、错误权重公式、正误答案调度
   group('SRS provider logic', () {

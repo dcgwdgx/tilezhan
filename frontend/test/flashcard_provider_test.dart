@@ -54,6 +54,39 @@ void main() {
 
   /// FlashcardQuizNotifier 测试组：验证测验状态机的全部核心行为（初始化、答题、翻页、助记符、重新开始、完成判定）
   group('FlashcardQuizNotifier', () {
+    test('读取牌库时退出不写入已释放的状态', () async {
+      final notifier = FlashcardQuizNotifier(StubTileRepo(tiles));
+      final loading = notifier.initQuiz();
+      notifier.dispose();
+      await expectLater(loading, completes);
+    });
+
+    test('未初始化、未作答和已结束时不能重复翻页或改分', () async {
+      final container = _container(tiles);
+      final notifier = container.read(flashcardQuizProvider.notifier);
+      notifier.submitAnswer(true);
+      expect(notifier.submitSelection('m1'), isFalse);
+      expect(container.read(flashcardQuizProvider).correctCount, 0);
+      expect(container.read(flashcardQuizProvider).wrongCount, 0);
+
+      await notifier.initQuiz(count: 2);
+      notifier.nextCard();
+      expect(container.read(flashcardQuizProvider).currentIndex, 0);
+      notifier.submitAnswer(true);
+      notifier.nextCard();
+      notifier.nextCard();
+      expect(container.read(flashcardQuizProvider).currentIndex, 1);
+      notifier.submitTimeout();
+      notifier.nextCard();
+      notifier.nextCard();
+      notifier.submitAnswer(false);
+      final end = container.read(flashcardQuizProvider);
+      expect(end.isFinished, isTrue);
+      expect(end.currentIndex, 2);
+      expect(end.correctCount, 1);
+      expect(end.wrongCount, 1);
+    });
+
     // initQuiz 填充队列并重置所有状态
     test('initQuiz populates queue and resets state', () async {
       final container = _container(tiles);
@@ -137,6 +170,12 @@ void main() {
       expect(state.wrongCount, 1);
       expect(state.lastWrongId, wrongId);
       expect(state.lastWrongId, isNot(correctId));
+      notifier.showMnemonic();
+      expect(container.read(flashcardQuizProvider).lastWrongId, wrongId);
+      notifier.hideMnemonic();
+      expect(container.read(flashcardQuizProvider).lastWrongId, wrongId);
+      notifier.nextCard();
+      expect(container.read(flashcardQuizProvider).lastWrongId, isNull);
     });
 
     test('reviewCardId creates a one-card precision review session', () async {

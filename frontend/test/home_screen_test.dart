@@ -58,6 +58,14 @@ class _FixedDailyTrainingPlanNotifier extends DailyTrainingPlanNotifier {
 
   @override
   DailyTrainingPlan? build() => _plan;
+
+  int refreshes = 0;
+
+  @override
+  bool refreshForToday() {
+    refreshes++;
+    return false;
+  }
 }
 
 DailyTrainingPlan _todayPlan() => DailyTrainingPlan(
@@ -98,7 +106,11 @@ class _HomeHarness {
   final int hearts;
   int iapProviderReads = 0;
 
-  Widget build() {
+  Widget build({
+    double textScale = 1,
+    DateTime Function()? clock,
+    _FixedDailyTrainingPlanNotifier? notifier,
+  }) {
     final plan = _todayPlan();
     final storageNeverCompletes = Completer<StorageService>();
     final heartService = _FakeHeartService(hearts);
@@ -122,20 +134,27 @@ class _HomeHarness {
         storageServiceProvider.overrideWith(
           (ref) => storageNeverCompletes.future,
         ),
+        if (clock != null) trainingPlanClockProvider.overrideWithValue(clock),
         dailyTrainingPlanProvider.overrideWith(
-          () => _FixedDailyTrainingPlanNotifier(plan),
+          () => notifier ?? _FixedDailyTrainingPlanNotifier(plan),
         ),
       ],
-      child: const MaterialApp(
-        locale: Locale('en'),
-        localizationsDelegates: [
+      child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: child!,
+        ),
+        locale: const Locale('en'),
+        localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        supportedLocales: [Locale('en')],
-        home: HomeScreen(),
+        supportedLocales: const [Locale('en')],
+        home: const HomeScreen(),
       ),
     );
   }
@@ -143,6 +162,44 @@ class _HomeHarness {
 
 void main() {
   group('HomeScreen free release', () {
+    testWidgets('紧凑屏幕大字号仍可滚动，首页按钮回顶且不压入新页面', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_HomeHarness().build(textScale: 1.6));
+      await tester.pumpAndSettle();
+      final scroll = tester.widget<SingleChildScrollView>(
+        find.byType(SingleChildScrollView).first,
+      ).controller!;
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, greaterThan(0));
+      await tester.tap(find.byKey(const ValueKey('home-nav-/')));
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('前台跨午夜主动刷新计划，移除首页后停止计时', (tester) async {
+      var now = DateTime(2026, 8, 24, 23, 59, 58);
+      final notifier = _FixedDailyTrainingPlanNotifier(_todayPlan());
+      await tester.pumpWidget(_HomeHarness().build(
+        clock: () => now,
+        notifier: notifier,
+      ));
+      await tester.pump();
+      expect(notifier.refreshes, 1);
+      now = DateTime(2026, 8, 25);
+      await tester.pump(const Duration(seconds: 2));
+      expect(notifier.refreshes, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(days: 1));
+      expect(notifier.refreshes, 2);
+    });
+
     testWidgets('renders the fixed today plan without paid gates',
         (tester) async {
       final harness = _HomeHarness();
