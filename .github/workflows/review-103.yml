@@ -1,4 +1,4 @@
-name: TileSlash 1.0.3 · 商店状态
+name: TileSlash 1.0.3 · 双端送审
 on:
   push:
     branches: ['codex/review-1.0.3']
@@ -8,8 +8,8 @@ concurrency:
   group: tileslash-103-review
   cancel-in-progress: false
 jobs:
-  status:
-    if: github.repository == 'dcgwdgx/tilezhan' && github.actor == 'dcgwdgx'
+  review:
+    if: github.repository == 'dcgwdgx/tilezhan' && github.actor == 'dcgwdgx' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -20,14 +20,20 @@ jobs:
         run: |
           test "$(git rev-parse 'HEAD:frontend')" = 'f7da94aa08c37399d995d25c859f812469c36f9b'
           grep -qx 'version: 1.0.3+6' frontend/pubspec.yaml
-      - name: Apple 状态
+      - name: Apple 送审
+        id: apple
         continue-on-error: true
         env:
+          SUBMIT_IOS: '1.0.3-293'
           ASC_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
           ASC_ID: ${{ secrets.APPSTORE_KEY_ID }}
           ASC_ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
         run: node .github/review103/apple.mjs
-      - name: Google Play 状态
+      - name: Google Play 送审
         env:
+          SUBMIT_ANDROID: '1.0.3-31'
           PLAY_SA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
         run: node .github/review103/play.mjs
+      - name: 核对 Apple 步骤
+        if: steps.apple.outcome != 'success'
+        run: exit 1
