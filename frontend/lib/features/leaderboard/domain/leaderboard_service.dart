@@ -10,6 +10,7 @@
 /// ```
 import 'package:http/http.dart' as http;
 import '../../../core/constants/api_endpoints.dart';
+import '../../../core/utils/leaderboard_consent_store.dart';
 
 class LeaderboardService {
   /// 上报玩家 ELO 评分到后端排行榜。
@@ -25,7 +26,8 @@ class LeaderboardService {
     required int elo,
     required int streak,
   }) async {
-    if (name.isEmpty) return false;
+    // The transport boundary is the final gate for every game and caller.
+    if (!hasLeaderboardConsent(name)) return false;
     try {
       final uri = Uri.parse('${ApiEndpoints.baseUrl}/leaderboard/report')
           .replace(queryParameters: {

@@ -350,9 +350,9 @@
   "leaderboardKeepPlaying": "Spiel weiter, um aufzusteigen!",
   "leaderboardChangeName": "Namen ändern",
   "consentTitle": "Globale Rangliste",
-  "consentBody": "Deine Ergebnisse werden in die globale Rangliste hochgeladen. Dein Name ist für andere Spieler sichtbar. Du kannst deinen Namen jederzeit ändern.\n\nKeine weiteren persönlichen Daten werden erfasst. Siehe unsere Datenschutzerklärung.",
-  "consentAllow": "Erlauben",
-  "consentNotNow": "Später",
+  "consentBody": "Wenn du zustimmst, sendet TileSlash nach dem Spielen automatisch deinen Spielernamen, deine ELO-Punktzahl und deine Gesamtserie an unseren Server. Diese werden in der öffentlichen Rangliste angezeigt. Die Freigabe ist freiwillig; du kannst auch ohne sie weiterspielen. Du kannst zukünftige Übertragungen jederzeit im Datenschutzmenü der Rangliste stoppen. Bereits veröffentlichte Einträge können bestehen bleiben; Löschanfragen: https://tz.slxing.com/privacy.html.",
+  "consentAllow": "Freigabe erlauben",
+  "consentNotNow": "Nicht jetzt",
   "flashcardSuitAll": "🎴 Alle",
   "flashcardSuitMan": "🀇 Man",
   "flashcardSuitPin": "🀙 Pin",
@@ -560,5 +560,8 @@
   "yakuRuleNagashiMangan": "Falls die Regel gilt, wirf bis zur Erschöpfung der Mauer nur Einsen, Neunen oder Ehrensteine ab. Niemand darf einen deiner Abwürfe rufen.",
   "yakuTipNagashiMangan": "Betrachte die Ablagen statt der Hand. Dies ist eine optionale Abrechnung bei einem Unentschieden, keine Fünf-Han-Hand. Beim WRC gilt sie nicht.",
   "flashcardLoadFailed": "Die Steine konnten nicht geladen werden. Bitte erneut versuchen.",
-  "flashcardComplete": "Kartenrunde abgeschlossen"
+  "flashcardComplete": "Kartenrunde abgeschlossen",
+  "consentStopSharing": "Punktfreigabe stoppen",
+  "consentEnableSharing": "Punkte freigeben",
+  "consentStorageError": "Die Datenschutzeinstellung konnte nicht gespeichert werden. Bitte versuche es erneut."
 }

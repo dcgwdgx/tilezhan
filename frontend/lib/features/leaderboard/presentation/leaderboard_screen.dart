@@ -14,6 +14,8 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/elo/elo_provider.dart';
 import '../../../core/providers/player_name_provider.dart';
 import '../../../core/providers/storage_provider.dart';
+import '../../../core/utils/consent_service.dart';
+import '../../../core/utils/leaderboard_consent_store.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 class LeaderboardScreen extends ConsumerStatefulWidget {
@@ -26,6 +28,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   List<Map<String, dynamic>>? _rankings;
   bool _loading = true;
   String? _error;
+  bool _changingSharing = false;
 
   @override
   void initState() {
@@ -36,7 +39,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   }
 
   /// Prompt for display name if it hasn't been set yet.
-  void _maybeShowNameEntry() {
+  Future<void> _maybeShowNameEntry() async {
+    try { await ref.read(storageServiceProvider.future); } catch (_) { return; }
+    if (!mounted) return;
     final name = ref.read(playerNameProvider);
     if (name.isEmpty) {
       _showNameEntrySheet();
@@ -76,6 +81,35 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         leading: IconButton(icon: const Icon(Icons.arrow_back, color: AppColors.jadeWhiteDim),
           onPressed: () => context.pop()),
         title: Text(l10n.leaderboardTitle, style: const TextStyle(color: AppColors.jadeWhite)),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: l10n.consentTitle,
+            icon: const Icon(Icons.privacy_tip_outlined),
+            enabled: !_changingSharing,
+            onSelected: (action) async {
+              if (action == 'name') {
+                await _showNameEntrySheet();
+              } else if (action == 'stop') {
+                setState(() => _changingSharing = true);
+                final saved = await stopLeaderboardSharing();
+                if (!mounted) return;
+                setState(() => _changingSharing = false);
+                if (!saved) _showSharingError();
+              } else if (playerName.isEmpty) {
+                await _showNameEntrySheet();
+              } else {
+                await _requestSharing(playerName);
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'name', child: Text(l10n.leaderboardChangeName)),
+              if (hasLeaderboardConsent(playerName))
+                PopupMenuItem(value: 'stop', child: Text(l10n.consentStopSharing))
+              else
+                PopupMenuItem(value: 'allow', child: Text(l10n.consentEnableSharing)),
+            ],
+          ),
+        ],
       ),
       body: _buildBody(l10n, playerName, elo),
     );
@@ -222,26 +256,49 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     );
   }
 
-  /// Show a bottom sheet for entering / changing the player display name.
-  void _showNameEntrySheet() {
-    final controller = TextEditingController(text: ref.read(playerNameProvider));
-    showModalBottomSheet(
+  void _showSharingError() {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(AppLocalizations.of(context)!.consentStorageError),
+    ));
+  }
+
+  Future<void> _requestSharing(String name) async {
+    if (!mounted || _changingSharing || name.isEmpty ||
+        hasLeaderboardConsent(name)) return;
+    setState(() => _changingSharing = true);
+    final agreed = await showLeaderboardConsentDialog(context);
+    if (!mounted) return;
+    if (agreed && ref.read(playerNameProvider) == name) {
+      final saved = await allowLeaderboardSharing(name);
+      if (!mounted) return;
+      if (!saved) _showSharingError();
+    }
+    setState(() => _changingSharing = false);
+  }
+
+  /// A nickname is local until the separate affirmative dialog is accepted.
+  Future<void> _showNameEntrySheet() async {
+    if (!mounted || _changingSharing) return;
+    setState(() => _changingSharing = true);
+    var enteredName = ref.read(playerNameProvider);
+    final savedName = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.jadeCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) {
+      builder: (sheetContext) {
         final l10n = AppLocalizations.of(context)!;
         return Padding(
-          padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(context).viewInsets.bottom),
+          padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.of(sheetContext).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(l10n.leaderboardEnterName, style: const TextStyle(
               fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.jadeWhite)),
             const SizedBox(height: 16),
-            TextField(
-              controller: controller,
+            TextFormField(
+              initialValue: enteredName,
+              onChanged: (value) => enteredName = value,
               autofocus: true,
               maxLength: 20,
               style: const TextStyle(color: AppColors.jadeWhite),
@@ -260,12 +317,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
             const SizedBox(height: 16),
             SizedBox(width: double.infinity, child: ElevatedButton(
               onPressed: () async {
-                final name = controller.text.trim();
+                final name = enteredName.trim();
                 if (name.isNotEmpty) {
-                  final storage = ref.read(storageServiceProvider).valueOrNull;
-                  await storage?.setString('player_name', name);
-                  ref.invalidate(playerNameProvider);
-                  Navigator.pop(context);
+                  // Persist only after the modal returns; repeated taps cannot
+                  // grant access or start concurrent storage writes.
+                  Navigator.pop(sheetContext, name);
                 }
               },
               style: ElevatedButton.styleFrom(
@@ -281,5 +337,31 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
         );
       },
     );
+    if (!mounted) return;
+    if (savedName == null) {
+      setState(() => _changingSharing = false);
+      return;
+    }
+    final previous = ref.read(playerNameProvider);
+    if (savedName != previous) {
+      final stopped = await stopLeaderboardSharing();
+      if (!mounted) return;
+      final storage = ref.read(storageServiceProvider).valueOrNull;
+      if (!stopped || storage == null) {
+        setState(() => _changingSharing = false);
+        _showSharingError();
+        return;
+      }
+      await storage.setString('player_name', savedName);
+      if (!mounted) return;
+      if (storage.getString('player_name') != savedName) {
+        setState(() => _changingSharing = false);
+        _showSharingError();
+        return;
+      }
+      ref.invalidate(playerNameProvider);
+    }
+    setState(() => _changingSharing = false);
+    await _requestSharing(savedName);
   }
 }

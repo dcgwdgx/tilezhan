@@ -1141,13 +1141,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentBody =>
-      'Your scores will be uploaded to the global leaderboard. Your display name will be visible to other players. You can change your name anytime in the leaderboard.\n\nNo other personal data is collected. See our Privacy Policy for details.';
+      'If you allow sharing, TileSlash automatically sends your nickname, ELO score and lifetime streak to our server after play. These appear on the public leaderboard for other players to see. Sharing is optional; you can keep playing without it. Stop future uploads anytime in the leaderboard privacy menu. Previously published records may remain; see https://tz.slxing.com/privacy.html for deletion requests.';
 
   @override
-  String get consentAllow => 'Allow';
+  String get consentAllow =>
+      'Allow sharing';
 
   @override
-  String get consentNotNow => 'Not Now';
+  String get consentNotNow =>
+      'Not now';
 
   @override
   String get flashcardSuitAll => '🎴 All';
@@ -1903,4 +1905,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flashcardComplete => 'Flashcards complete';
+  @override
+  String get consentStopSharing => 'Stop sharing scores';
+
+  @override
+  String get consentEnableSharing => 'Enable score sharing';
+
+  @override
+  String get consentStorageError => 'Could not save the privacy setting. Please try again.';
 }
