@@ -2098,6 +2098,12 @@ abstract class AppLocalizations {
   /// **'Not Now'**
   String get consentNotNow;
 
+  String get consentStopSharing;
+
+  String get consentEnableSharing;
+
+  String get consentStorageError;
+
   /// No description provided for @flashcardSuitAll.
   ///
   /// In en, this message translates to:

@@ -1149,13 +1149,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get consentBody =>
-      'Deine Ergebnisse werden in die globale Rangliste hochgeladen. Dein Name ist für andere Spieler sichtbar. Du kannst deinen Namen jederzeit ändern.\n\nKeine weiteren persönlichen Daten werden erfasst. Siehe unsere Datenschutzerklärung.';
+      'Wenn du zustimmst, sendet TileSlash nach dem Spielen automatisch deinen Spielernamen, deine ELO-Punktzahl und deine Gesamtserie an unseren Server. Diese werden in der öffentlichen Rangliste angezeigt. Die Freigabe ist freiwillig; du kannst auch ohne sie weiterspielen. Du kannst zukünftige Übertragungen jederzeit im Datenschutzmenü der Rangliste stoppen. Bereits veröffentlichte Einträge können bestehen bleiben; Löschanfragen: https://tz.slxing.com/privacy.html.';
 
   @override
-  String get consentAllow => 'Erlauben';
+  String get consentAllow =>
+      'Freigabe erlauben';
 
   @override
-  String get consentNotNow => 'Später';
+  String get consentNotNow =>
+      'Nicht jetzt';
 
   @override
   String get flashcardSuitAll => '🎴 Alle';
@@ -1915,4 +1917,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get flashcardComplete => 'Kartenrunde abgeschlossen';
+  @override
+  String get consentStopSharing => 'Punktfreigabe stoppen';
+
+  @override
+  String get consentEnableSharing => 'Punkte freigeben';
+
+  @override
+  String get consentStorageError => 'Die Datenschutzeinstellung konnte nicht gespeichert werden. Bitte versuche es erneut.';
 }

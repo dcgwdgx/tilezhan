@@ -350,8 +350,8 @@
   "leaderboardKeepPlaying": "Continuez à jouer pour grimper !",
   "leaderboardChangeName": "Changer de nom",
   "consentTitle": "Classement mondial",
-  "consentBody": "Vos scores seront téléchargés vers le classement mondial. Votre nom sera visible par les autres joueurs. Vous pouvez changer de nom à tout moment.\n\nAucune autre donnée personnelle n'est collectée. Voir notre politique de confidentialité.",
-  "consentAllow": "Autoriser",
+  "consentBody": "Si vous acceptez, TileSlash enverra automatiquement votre pseudonyme, votre score ELO et votre série cumulée à notre serveur après le jeu. Ces données seront visibles par les autres joueurs dans le classement public. Le partage est facultatif ; vous pouvez continuer à jouer sans lui. Vous pouvez arrêter les futurs envois à tout moment dans le menu de confidentialité du classement. Les anciennes entrées peuvent rester publiées ; demandes de suppression : https://tz.slxing.com/privacy.html.",
+  "consentAllow": "Autoriser le partage",
   "consentNotNow": "Pas maintenant",
   "flashcardSuitAll": "🎴 Tout",
   "flashcardSuitMan": "🀇 Man",
@@ -560,5 +560,8 @@
   "yakuRuleNagashiMangan": "Si la règle est utilisée, atteignez la fin du mur en ne défaussant que des 1, des 9 ou des honneurs, sans qu’aucune de vos défausses ne soit réclamée.",
   "yakuTipNagashiMangan": "Observez les défausses, pas la main. Ce règlement facultatif de fin de manche n’est pas une main à cinq han. Le WRC ne l’applique pas.",
   "flashcardLoadFailed": "Impossible de charger les tuiles. Réessayez.",
-  "flashcardComplete": "Série de cartes terminée"
+  "flashcardComplete": "Série de cartes terminée",
+  "consentStopSharing": "Arrêter le partage des scores",
+  "consentEnableSharing": "Partager les scores",
+  "consentStorageError": "Impossible d’enregistrer le réglage de confidentialité. Réessayez."
 }
